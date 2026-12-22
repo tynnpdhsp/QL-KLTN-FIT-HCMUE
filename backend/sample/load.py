@@ -1,0 +1,481 @@
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+from sqlalchemy.orm import Session
+
+from app.business.ballot import Ballot, BallotMinutes
+from app.business.clock import now
+from app.business.council import Council, CouncilMember, GradingCouncil, OutlineCouncil
+from app.business.form import Approval, ApprovalForm, Form, Signature
+from app.business.outline import Outline, OutlineMinutes, PlannedTask
+from app.business.period import Deadline, Enrollment, Period, Round
+from app.business.registration import Registration
+from app.business.remuneration import Regulation, RegulationQuota
+from app.business.status import (
+    ApprovalResult,
+    BallotDuty,
+    Conclusion,
+    DeadlineName,
+    Duty,
+    FormStatus,
+    Level,
+    RoleName,
+    ScanStatus,
+    SupervisorRole,
+    TopicStatus,
+    UserStatus,
+    waiting,
+)
+from app.business.supervisor import Supervisor
+from app.business.thesis import ScanResult, Thesis
+from app.business.topic import Topic
+from app.business.user import Department, Lecturer, Major, Role, Student, User
+from app.data.user import UserDB
+from app.infrastructure import storage
+from app.infrastructure.security import hash_password
+from sample import people, topics
+
+FILES = Path(__file__).parent / "files"
+SCHEDULE = (
+    (DeadlineName.REGISTRATION, None, True),
+    (DeadlineName.OUTLINE, None, True),
+    (DeadlineName.REVISED_OUTLINE, None, False),
+    (DeadlineName.THESIS, 1, True),
+    (DeadlineName.EXTENSION, 1, False),
+    (DeadlineName.FINAL, 1, True),
+    (DeadlineName.THESIS, 2, True),
+    (DeadlineName.FINAL, 2, True),
+)
+DAYS_AHEAD = (7, 14, 21, 30, 30, 45, 90, 105)
+OLD_DATES = (
+    date(2025, 10, 15),
+    date(2025, 11, 15),
+    date(2025, 12, 1),
+    date(2026, 4, 15),
+    date(2026, 4, 15),
+    date(2026, 5, 31),
+    date(2026, 7, 15),
+    date(2026, 8, 31),
+)
+TASKS = (
+    ("1 – 2", "Khảo sát hiện trạng, thu thập tài liệu", None),
+    ("3 – 5", "Phân tích yêu cầu và thiết kế", None),
+    ("6 – 11", "Cài đặt các chức năng chính", "Báo cáo GVHD mỗi tuần"),
+    ("12 – 13", "Thử nghiệm và đánh giá", None),
+    ("14 – 15", "Hoàn thiện khóa luận", None),
+)
+COMMENTS = {
+    Level.MAIN_SUPERVISOR: "Đồng ý hướng dẫn.",
+    Level.SECOND_SUPERVISOR: "Đồng ý cùng hướng dẫn.",
+    Level.DEPARTMENT: "Bộ môn đồng ý.",
+    Level.DEAN: "Khoa đồng ý.",
+    Level.COUNCIL_CHAIR: "Đồng ý với nội dung biên bản.",
+    Level.BALLOT_HEAD: "Đồng ý với kết quả kiểm phiếu.",
+}
+
+
+class Loader:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+        self.users: dict[str, User] = {}
+        self.files: dict[str, str] = {}
+        self.clock = now() - timedelta(days=60)
+        self.password = hash_password(people.PASSWORD)
+
+    def add[T](self, item: T) -> T:
+        self.session.add(item)
+        self.session.flush()
+        return item
+
+    def tick(self, hours: int = 5) -> datetime:
+        self.clock += timedelta(hours=hours)
+        return self.clock
+
+    def file(self, name: str) -> str:
+        if name not in self.files:
+            path = FILES / name
+            self.files[name] = storage.save_bytes(path.read_bytes(), path.suffix[1:])
+        return self.files[name]
+
+    def run(self) -> None:
+        self.load_people()
+        self.load_old_period()
+        self.load_current_period()
+
+    def load_people(self) -> None:
+        roles = {name: self.add(Role(name=name)) for name in RoleName}
+        self.departments = [self.add(Department(name=name)) for name in people.DEPARTMENTS]
+        self.majors = [self.add(Major(name=name)) for name in people.MAJORS]
+        regulation = Regulation(
+            max_paid_topics=5, pass_score=Decimal("4.0"), effective_on=date(2025, 9, 1)
+        )
+        regulation.quotas = [
+            RegulationQuota(degree=degree, max_students=limit)
+            for degree, limit in people.QUOTAS.items()
+        ]
+        self.add(regulation)
+        for index, (account, (name, role)) in enumerate(people.STAFF.items()):
+            self.users[account] = self.add(
+                User(**self.account(account, name, index), roles=[roles[role]])
+            )
+        for index, (account, info) in enumerate(people.LECTURERS.items(), 10):
+            name, title, degree, department = info
+            names = [RoleName.LECTURER]
+            if account.startswith("bm"):
+                names.append(RoleName.DEPARTMENT)
+            self.users[account] = self.add(
+                Lecturer(
+                    **self.account(account, name, index),
+                    roles=[roles[item] for item in names],
+                    title=title,
+                    degree=degree,
+                    workplace=people.WORKPLACE,
+                    department=self.departments[department],
+                )
+            )
+        for prefix, names, course in (
+            ("sv", people.STUDENTS, 49),
+            ("cu", people.OLD_STUDENTS, 48),
+        ):
+            for index, name in enumerate(names, 1):
+                account = f"{prefix}{index:02}"
+                self.users[account] = self.add(
+                    Student(
+                        **self.account(account, name, 30 + index),
+                        roles=[roles[RoleName.STUDENT]],
+                        code=f"{course}.01.104.9{index:02}",
+                        birthday=date(1956 + course, 1 + index % 12, 1 + index),
+                        birthplace="Thành phố Hồ Chí Minh",
+                        course=str(course),
+                        class_name=f"{course}.01.CNTT{'ABC'[index % 3]}",
+                        program="Chính quy",
+                        major=self.majors[1 if index % 4 else 0],
+                    )
+                )
+
+    def account(self, account: str, name: str, index: int) -> dict[str, str]:
+        return {
+            "name": name,
+            "email": f"{account}@fit.test",
+            "phone": f"09000000{index:02}",
+            "address": "280 An Dương Vương, Thành phố Hồ Chí Minh",
+            "password_hash": self.password,
+            "status": UserStatus.ACTIVE,
+        }
+
+    def lecturer(self, account: str) -> Lecturer:
+        user = self.users[account]
+        assert isinstance(user, Lecturer)
+        return user
+
+    def period(self, year: str, dates: list[date], ended_on: date | None) -> Period:
+        period = Period(year=year, remind_days=3, max_file_mb=20, ended_on=ended_on)
+        period.rounds = [Round(number=1), Round(number=2)]
+        self.add(period)
+        for (name, number, required), day in zip(SCHEDULE, dates, strict=True):
+            self.add(
+                Deadline(
+                    name=name,
+                    due_at=datetime(day.year, day.month, day.day, 23, 59),
+                    required=required,
+                    period=period,
+                    round=period.rounds[number - 1] if number else None,
+                )
+            )
+        return period
+
+    def enroll(self, account: str, period: Period, round_number: int | None = None) -> Enrollment:
+        return self.add(
+            Enrollment(
+                student=self.users[account],
+                period=period,
+                round=period.rounds[round_number - 1] if round_number else None,
+            )
+        )
+
+    def topic(
+        self,
+        period: Period,
+        lecturer: str,
+        title: str,
+        description: str,
+        status: TopicStatus = TopicStatus.APPROVED,
+        **more: object,
+    ) -> Topic:
+        owner = self.lecturer(lecturer)
+        return self.add(
+            Topic(
+                title=title,
+                description=description,
+                status=status,
+                period=period,
+                lecturer=owner,
+                department=owner.department,
+                **more,
+            )
+        )
+
+    def sign(self, form: Form, person: User) -> datetime:
+        at = self.tick()
+        image = self.file(f"chu_ky_{person.id % 4 + 1}.png")
+        self.add(Signature(image=image, signed_at=at, form=form, person=person))
+        return at
+
+    def agree(self, form: ApprovalForm, until: Level | None = None) -> None:
+        users = UserDB(self.session)
+        for number, level in enumerate(form.levels(), 1):
+            if level == until:
+                form.status = waiting(level)
+                break
+            person = form.approvers(level, users)[0]
+            at = self.sign(form, person)
+            self.add(
+                Approval(
+                    level=number,
+                    result=ApprovalResult.AGREED,
+                    comment=COMMENTS[level],
+                    at=at,
+                    form=form,
+                    person=person,
+                )
+            )
+            if isinstance(form, Registration) and level in (
+                Level.MAIN_SUPERVISOR,
+                Level.SECOND_SUPERVISOR,
+            ):
+                role = SupervisorRole(level)
+                self.add(Supervisor(role=role, enrollment=form.enrollment, lecturer=person))
+        else:
+            form.status = FormStatus.DONE
+        self.session.flush()
+        self.session.expire(form.enrollment, ["supervisors", "registration"])
+
+    def register(
+        self, enrollment: Enrollment, topic: Topic, invited: str | None = None, draft: bool = False
+    ) -> Registration:
+        form = self.add(
+            Registration(
+                created_on=self.tick().date(),
+                status=FormStatus.DRAFT,
+                author=enrollment.student,
+                transcript=None if draft else self.file("bang_diem.pdf"),
+                enrollment=enrollment,
+                topic=topic,
+                invited_lecturer=self.lecturer(invited) if invited else None,
+            )
+        )
+        if not draft:
+            self.sign(form, enrollment.student)
+        return form
+
+    def outline(self, enrollment: Enrollment, council: OutlineCouncil | None = None) -> Outline:
+        form = self.add(
+            Outline(
+                created_on=self.tick().date(),
+                status=FormStatus.DRAFT,
+                author=enrollment.student,
+                docx=self.file("de_cuong.docx"),
+                pdf=self.file("de_cuong.pdf"),
+                weeks=15,
+                enrollment=enrollment,
+                council=council,
+                tasks=[PlannedTask(week=a, task=b, note=c) for a, b, c in TASKS],
+            )
+        )
+        self.sign(form, enrollment.student)
+        return form
+
+    def council[C: Council](self, council: C, *members: tuple[str, Duty, BallotDuty | None]) -> C:
+        self.add(council)
+        for account, duty, ballot_duty in members:
+            self.add(
+                CouncilMember(
+                    duty=duty,
+                    ballot_duty=ballot_duty,
+                    council=council,
+                    lecturer=self.lecturer(account),
+                )
+            )
+        return council
+
+    def outline_council(self, period: Period, at: datetime, *accounts: str) -> OutlineCouncil:
+        duties = (Duty.CHAIR, Duty.SECRETARY, Duty.MEMBER)
+        members = [(name, duty, None) for name, duty in zip(accounts, duties, strict=True)]
+        council = OutlineCouncil(meets_at=at, place="Phòng A101", period=period)
+        return self.council(council, *members)
+
+    def minutes(self, outline: Outline) -> OutlineMinutes:
+        secretary = next(m for m in outline.council.members if m.duty == Duty.SECRETARY)
+        form = self.add(
+            OutlineMinutes(
+                created_on=self.tick().date(),
+                status=FormStatus.DRAFT,
+                author=secretary.lecturer,
+                progress="Sinh viên trình bày đề cương trong 10 phút. Hội đồng đặt ba câu hỏi, "
+                "sinh viên trả lời đủ. Hội đồng thảo luận và thống nhất kết luận.",
+                title_opinion="Giữ nguyên tên đề tài.",
+                content_opinion="Nội dung phù hợp với mục tiêu và thời gian thực hiện.",
+                conclusion=Conclusion.PASSED,
+                outline=outline,
+            )
+        )
+        self.sign(form, secretary.lecturer)
+        return form
+
+    def thesis(self, enrollment: Enrollment, percent: int | None = None) -> Thesis:
+        thesis = self.add(
+            Thesis(
+                docx=self.file("khoa_luan.docx"),
+                pdf=self.file("khoa_luan.pdf"),
+                submitted_at=self.tick(),
+                enrollment=enrollment,
+                round=enrollment.round,
+            )
+        )
+        if percent is not None:
+            result = ScanStatus.PASSED if percent <= 20 else ScanStatus.FAILED
+            thesis.scan = ScanResult(
+                file=self.file("ket_qua_quet.pdf"), percent=percent, result=result
+            )
+            self.session.flush()
+        return thesis
+
+    def grading_council(
+        self, thesis: Thesis, at: datetime, accounts: tuple[str, str, str], head: str
+    ) -> GradingCouncil:
+        duties = (Duty.CHAIR, Duty.SECRETARY, Duty.REVIEWER)
+        members = []
+        for name, duty in zip(accounts, duties, strict=True):
+            ballot_duty = {head: BallotDuty.HEAD, accounts[1]: BallotDuty.SECRETARY}.get(name)
+            members.append((name, duty, ballot_duty))
+        council = GradingCouncil(
+            meets_at=at, place="Phòng B203", period=thesis.enrollment.period, thesis=thesis
+        )
+        return self.council(council, *members)
+
+    def ballots(self, council: GradingCouncil, *scores: str) -> BallotMinutes:
+        secretary = next(m for m in council.members if m.ballot_duty == BallotDuty.SECRETARY)
+        values = [Decimal(score) for score in scores]
+        form = self.add(
+            BallotMinutes(
+                created_on=self.tick().date(),
+                status=FormStatus.DRAFT,
+                author=secretary.lecturer,
+                issued=3,
+                unused=0,
+                valid_count=3,
+                invalid_count=0,
+                average=(sum(values) / 3).quantize(Decimal("0.1")),
+                council=council,
+                ballots=[
+                    Ballot(score=value, valid=True, member=member)
+                    for value, member in zip(values, council.members, strict=True)
+                ],
+            )
+        )
+        self.sign(form, secretary.lecturer)
+        return form
+
+    def load_old_period(self) -> None:
+        self.clock = datetime(2025, 10, 1, 8, 0)
+        period = self.period("2025 – 2026", list(OLD_DATES), date(2026, 8, 31))
+        councils = {
+            **dict.fromkeys((1, 2, 3, 4), ("bm01", "gv05", "gv06")),
+            **dict.fromkeys((5, 6), ("bm02", "gv05", "gv04")),
+            7: ("bm02", "gv03", "gv06"),
+            9: ("bm01", "gv03", "gv06"),
+            10: ("bm02", "gv03", "gv04"),
+        }
+        for index, (lecturer, title) in topics.OLD.items():
+            enrollment = self.enroll(f"cu{index:02}", period, 2 if index > 8 else 1)
+            topic = self.topic(period, lecturer, title, topics.describe(title))
+            self.agree(self.register(enrollment, topic, "gv05" if index in (7, 10) else None))
+            if index == 10:
+                next(item for item in enrollment.supervisors if item.role == "GVHD phụ").paid = True
+            if index in councils:
+                thesis = self.thesis(enrollment, 8 + index)
+                council = self.grading_council(
+                    thesis, self.tick(), councils[index], councils[index][2]
+                )
+                self.agree(self.ballots(council, "8.0", "8.5", "9.0"))
+
+    def load_current_period(self) -> None:
+        today = now()
+        self.clock = today - timedelta(days=60)
+        period = self.period(
+            "2026 – 2027", [(today + timedelta(days=n)).date() for n in DAYS_AHEAD], None
+        )
+        free = {
+            name: self.topic(period, name, title, text)
+            for name, (title, text) in topics.FREE.items()
+        }
+        for name, (title, text) in topics.WAITING.items():
+            self.topic(period, name, title, text, TopicStatus.WAITING)
+        title, text, comment = topics.REJECTED
+        self.topic(period, "gv01", title, text, TopicStatus.REJECTED, comment=comment)
+        self.topic(period, "gv02", *topics.PROPOSED, student=self.users["sv02"])
+        meeting = datetime(today.year, today.month, today.day, 8, 0)
+        coming = self.outline_council(period, meeting, "bm02", "gv03", "gv06")
+        done = self.outline_council(period, meeting - timedelta(days=20), "bm01", "gv05", "gv04")
+
+        for index in range(1, 19):
+            round_number = 2 if index == 18 else 1 if index > 11 else None
+            enrollment = self.enroll(f"sv{index:02}", period, round_number)
+            if index == 3:
+                self.register(enrollment, free["gv01"], draft=True)
+            if index > 3:
+                self.load_student(index, enrollment, coming if index < 12 else done)
+
+    def load_student(self, index: int, enrollment: Enrollment, council: OutlineCouncil) -> None:
+        lecturer, title = topics.CHOSEN[index]
+        topic = self.topic(enrollment.period, lecturer, title, topics.describe(title))
+        form = self.register(enrollment, topic, "gv05" if index == 17 else None)
+        stops = {4: Level.MAIN_SUPERVISOR, 5: Level.DEPARTMENT, 6: Level.DEAN}
+        if index == 7:
+            self.reject(form)
+            return
+        self.agree(form, stops.get(index))
+        if index < 9:
+            return
+        outline = self.outline(enrollment, council if index > 9 else None)
+        self.agree(outline, Level.MAIN_SUPERVISOR if index == 9 else None)
+        if index < 11:
+            return
+        self.agree(self.minutes(outline), Level.COUNCIL_CHAIR if index == 11 else None)
+        if index not in (13, 14, 15, 16, 17):
+            return
+        thesis = self.thesis(enrollment, {14: 35, 15: 12, 16: 9, 17: 6}.get(index))
+        if index < 15:
+            return
+        accounts, head = {
+            15: (("bm01", "gv05", "gv06"), "gv06"),
+            16: (("bm02", "gv03", "gv06"), "gv06"),
+            17: (("bm01", "gv03", "gv04"), "bm01"),
+        }[index]
+        grading = self.grading_council(thesis, self.tick(), accounts, head)
+        if index > 15:
+            ballots = self.ballots(grading, "8.0", "8.5", "9.0")
+            self.agree(ballots, Level.BALLOT_HEAD if index == 16 else None)
+
+    def reject(self, form: Registration) -> None:
+        person = form.topic.lecturer
+        at = self.sign(form, person)
+        self.add(
+            Approval(
+                level=1,
+                result=ApprovalResult.REJECTED,
+                comment="Bảng điểm chưa có học kỳ gần nhất. Em bổ sung rồi gửi lại.",
+                at=at,
+                form=form,
+                person=person,
+            )
+        )
+        form.status = FormStatus.REJECTED
+        self.session.flush()
+
+
+def load(session: Session) -> None:
+    Loader(session).run()
