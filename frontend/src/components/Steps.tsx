@@ -1,0 +1,36 @@
+import { Check, Clock3, X } from "lucide-react";
+import type { LevelInfo, LevelState } from "../model/form";
+import { dateTime } from "../utils/format";
+
+const LOOKS: Record<LevelState, { mark: string; text: string }> = {
+  agreed: { mark: "bg-primary text-white", text: "Đồng ý" },
+  rejected: { mark: "bg-danger text-white", text: "Không đồng ý" },
+  waiting: { mark: "bg-[#fff1b8] text-[#874d00]", text: "Đang chờ" },
+  next: { mark: "bg-[#e2e8f0] text-[#334155]", text: "Chưa tới lượt" },
+};
+const ICONS = { agreed: <Check />, rejected: <X />, waiting: <Clock3 />, next: null };
+
+export function Steps({ steps }: { steps: LevelInfo[] }) {
+  return (
+    <ol>
+      {steps.map((step, index) => (
+        <li key={step.name} className="relative flex gap-3 pb-5 last:pb-0">
+          {index < steps.length - 1 && <span className="absolute top-7 bottom-0 left-[13px] w-px bg-line" />}
+          <span
+            className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold [&>svg]:size-4 ${LOOKS[step.state].mark}`}
+          >
+            {ICONS[step.state] ?? index + 1}
+          </span>
+          <div className="min-w-0 pt-0.5">
+            <p className="font-medium">{step.name}</p>
+            <p className="text-[15px] text-soft">
+              {step.person ? `${LOOKS[step.state].text}, ${step.person}` : LOOKS[step.state].text}
+            </p>
+            {step.at && <p className="text-[15px] text-soft">{dateTime(step.at)}</p>}
+            {step.comment && <p className="mt-1.5 rounded-control bg-page px-3 py-2">{step.comment}</p>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
