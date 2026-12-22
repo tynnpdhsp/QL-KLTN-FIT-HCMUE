@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-primary: #047857;
+  --color-primary-dark: #065f46;
+  --color-primary-soft: #ecfdf5;
+  --color-ink: #0f172a;
+  --color-soft: #475569;
+  --color-hint: #64748b;
+  --color-line: #d5d9e0;
+  --color-line-soft: #eef0f3;
+  --color-page: #f5f7fa;
+  --color-head: #f8fafc;
+  --color-danger: #dc2626;
+  --color-danger-dark: #b91c1c;
+
+  --radius-control: 6px;
+  --radius-item: 8px;
+  --radius-panel: 10px;
+  --shadow-panel: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-float: 0 6px 24px rgb(15 23 42 / 0.12), 0 1px 3px rgb(15 23 42 / 0.08);
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(15 23 42 / 0.45);
+  }
+}
+
+@utility control {
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: #ffffff;
+  color: var(--color-ink);
+
+  &::placeholder {
+    color: var(--color-hint);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-primary);
+  }
+
+  &:focus {
+    border-color: var(--color-primary);
+    outline: 2px solid rgb(4 120 87 / 0.15);
+    outline-offset: 0;
+  }
+
+  &:disabled {
+    background: var(--color-head);
+    color: var(--color-soft);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+}

@@ -1,0 +1,44 @@
+const ZONE = "Asia/Ho_Chi_Minh";
+
+export function today(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
+}
+
+export function longToday(): string {
+  const weekday = new Intl.DateTimeFormat("vi-VN", { timeZone: ZONE, weekday: "long" }).format(new Date());
+  return `${weekday}, ${date(today())}`;
+}
+
+export function date(value: string | null | undefined): string {
+  if (!value) {
+    return "";
+  }
+  const [year, month, day] = value.slice(0, 10).split("-");
+  return `${day}/${month}/${year}`;
+}
+
+export function dateTime(value: string | null | undefined): string {
+  return value ? `${value.slice(11, 16)} ${date(value)}` : "";
+}
+
+export function daysLeft(value: string): string {
+  const days = Math.round((Date.parse(value.slice(0, 10)) - Date.parse(today())) / 86_400_000);
+  if (days > 0) {
+    return `còn ${days} ngày`;
+  }
+  return days === 0 ? "hạn hôm nay" : `quá hạn ${-days} ngày`;
+}
+
+export function score(value: number | string | null | undefined): string {
+  if (value === null || value === undefined) {
+    return "–";
+  }
+  return Number(value).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+export function fileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+  return `${(bytes / 1024 / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} MB`;
+}
