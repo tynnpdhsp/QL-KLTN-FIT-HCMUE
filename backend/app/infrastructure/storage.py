@@ -1,0 +1,70 @@
+from collections.abc import Iterable
+from pathlib import Path
+from uuid import uuid4
+from zipfile import BadZipFile, ZipFile
+
+from fastapi import UploadFile
+from fastapi.responses import FileResponse
+
+from app.business.errors import Invalid, Missing
+from app.config import settings
+
+MB = 1024 * 1024
+MAGIC = {
+    "pdf": b"%PDF-",
+    "png": b"\x89PNG\r\n\x1a\n",
+    "jpg": b"\xff\xd8\xff",
+    "docx": b"PK\x03\x04",
+}
+
+
+def extension_of(name: str | None) -> str:
+    extension = Path(name or "").suffix.lower().removeprefix(".")
+    return "jpg" if extension == "jpeg" else extension
+
+
+def is_genuine(upload: UploadFile, kind: str) -> bool:
+    upload.file.seek(0)
+    head = upload.file.read(8)
+    upload.file.seek(0)
+    if not head.startswith(MAGIC[kind]):
+        return False
+    if kind != "docx":
+        return True
+    try:
+        with ZipFile(upload.file) as archive:
+            return "word/document.xml" in archive.namelist()
+    except BadZipFile:
+        return False
+    finally:
+        upload.file.seek(0)
+
+
+def save(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:
+    kinds = list(kinds)
+    kind = extension_of(upload.filename)
+    if kind not in kinds or not is_genuine(upload, kind):
+        names = ", ".join(f".{name}" for name in kinds)
+        raise Invalid(f"Tệp không đúng định dạng {names}.")
+    data = upload.file.read(max_mb * MB + 1)
+    if len(data) > max_mb * MB:
+        raise Invalid(f"Tệp lớn hơn giới hạn {max_mb} MB của đợt.")
+    return save_bytes(data, kind)
+
+
+def save_bytes(data: bytes, extension: str) -> str:
+    settings.storage_dir.mkdir(parents=True, exist_ok=True)
+    key = f"{uuid4().hex}.{extension}"
+    (settings.storage_dir / key).write_bytes(data)
+    return key
+
+
+def path_of(key: str) -> Path:
+    path = settings.storage_dir / Path(key).name
+    if not path.is_file():
+        raise Missing("Không tìm thấy tệp.")
+    return path
+
+
+def send(key: str, name: str) -> FileResponse:
+    return FileResponse(path_of(key), filename=f"{name}{Path(key).suffix}")
