@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.orm import Session
 
 from app.business.council import Council, CouncilMember, GradingCouncil, OutlineCouncil
@@ -19,7 +19,9 @@ class CouncilDB:
             GradingCouncil, period, user, CouncilMember.ballot_duty == BallotDuty.SECRETARY
         )
 
-    def has_member(self, kind: type[Council], period: Period, user: User, duty) -> bool:
+    def has_member(
+        self, kind: type[Council], period: Period, user: User, duty: ColumnElement[bool]
+    ) -> bool:
         query = (
             select(CouncilMember.id)
             .join(kind, kind.id == CouncilMember.council_id)

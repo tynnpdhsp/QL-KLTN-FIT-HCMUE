@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from app.business.ballot import BallotMinutes
@@ -15,7 +15,7 @@ class HomeDB:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def count(self, query) -> int:
+    def count(self, query: Select[tuple[int]]) -> int:
         return self.session.scalar(select(func.count()).select_from(query.subquery())) or 0
 
     def count_students(self, period: Period) -> int:

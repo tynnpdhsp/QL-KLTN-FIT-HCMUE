@@ -2,6 +2,7 @@ from datetime import datetime
 
 from fastapi import APIRouter
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep, UserDep
 from app.api.schemas import DepartmentOut
@@ -41,7 +42,7 @@ class Home(BaseModel):
     steps: list[Step] = []
 
 
-def cards_of(user: User, period: Period, session: SessionDep) -> list[Card]:
+def cards_of(user: User, period: Period, session: Session) -> list[Card]:
     counts = HomeDB(session)
     cards = []
     if user.has_role(RoleName.LECTURER, RoleName.DEPARTMENT, RoleName.DEAN):
@@ -62,7 +63,7 @@ def cards_of(user: User, period: Period, session: SessionDep) -> list[Card]:
     return cards
 
 
-def steps_of(enrollment: Enrollment, session: SessionDep) -> list[Step]:
+def steps_of(enrollment: Enrollment, session: Session) -> list[Step]:
     counts = HomeDB(session)
     registration = enrollment.registration
     outline = counts.outline_of(enrollment)

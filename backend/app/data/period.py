@@ -22,6 +22,11 @@ class PeriodDB:
         return period
 
 
+class RoundDB:
+    def __init__(self, session: Session) -> None:
+        self.session = session
+
+
 class EnrollmentDB:
     def __init__(self, session: Session) -> None:
         self.session = session
