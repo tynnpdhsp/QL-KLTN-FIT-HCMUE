@@ -1,0 +1,112 @@
+import {
+  BookOpenCheck,
+  CalendarRange,
+  ClipboardCheck,
+  ClipboardList,
+  Coins,
+  FilePen,
+  FileText,
+  FileUp,
+  House,
+  LibraryBig,
+  type LucideIcon,
+  ScanSearch,
+  ScrollText,
+  SquareCheckBig,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import type { Me, RoleName } from "../model/user";
+import { ApprovalDetail } from "../pages/ApprovalDetail";
+import { Approvals } from "../pages/Approvals";
+import { BallotMinutes } from "../pages/BallotMinutes";
+import { Home } from "../pages/Home";
+import { MyThesis } from "../pages/MyThesis";
+import { MyTopics } from "../pages/MyTopics";
+import { OpenTopics } from "../pages/OpenTopics";
+import { Outline } from "../pages/Outline";
+import { OutlineMinutes } from "../pages/OutlineMinutes";
+import { PeriodDetail } from "../pages/PeriodDetail";
+import { Periods } from "../pages/Periods";
+import { Registration } from "../pages/Registration";
+import { Remuneration } from "../pages/Remuneration";
+import { Scans } from "../pages/Scans";
+import { TopicReviews } from "../pages/TopicReviews";
+
+export interface Page {
+  path: string;
+  label: string;
+  icon: LucideIcon;
+  group: "Cá nhân" | "Duyệt và xác nhận" | "Quản lý";
+  visible: (me: Me) => boolean;
+  element: ReactNode;
+  detail?: ReactNode;
+}
+
+const has =
+  (...roles: RoleName[]) =>
+  (me: Me) =>
+    roles.some((role) => me.roles.includes(role));
+
+export const PAGES: Page[] = [
+  { path: "/", label: "Trang chủ", icon: House, group: "Cá nhân", visible: () => true, element: <Home /> },
+  { path: "/topics", label: "Danh sách đề tài", icon: LibraryBig, group: "Cá nhân", visible: has("SV"), element: <OpenTopics /> },
+  { path: "/registration", label: "Phiếu đăng ký", icon: FilePen, group: "Cá nhân", visible: has("SV"), element: <Registration /> },
+  { path: "/outline", label: "Đề cương", icon: FileText, group: "Cá nhân", visible: has("SV"), element: <Outline /> },
+  { path: "/thesis", label: "Khóa luận", icon: FileUp, group: "Cá nhân", visible: has("SV"), element: <MyThesis /> },
+  { path: "/my-topics", label: "Đề tài của tôi", icon: ClipboardList, group: "Cá nhân", visible: has("GV"), element: <MyTopics /> },
+  {
+    path: "/topic-reviews",
+    label: "Duyệt đề tài",
+    icon: SquareCheckBig,
+    group: "Duyệt và xác nhận",
+    visible: has("Bộ môn"),
+    element: <TopicReviews />,
+  },
+  {
+    path: "/approvals",
+    label: "Mẫu chờ xác nhận",
+    icon: ClipboardCheck,
+    group: "Duyệt và xác nhận",
+    visible: has("GV", "Bộ môn", "BCN Khoa"),
+    element: <Approvals />,
+    detail: <ApprovalDetail />,
+  },
+  {
+    path: "/outline-minutes",
+    label: "Biên bản đề cương",
+    icon: ScrollText,
+    group: "Duyệt và xác nhận",
+    visible: (me) => me.duties.outline_secretary,
+    element: <OutlineMinutes />,
+    detail: <OutlineMinutes />,
+  },
+  {
+    path: "/ballots",
+    label: "Biên bản kiểm phiếu",
+    icon: BookOpenCheck,
+    group: "Duyệt và xác nhận",
+    visible: (me) => me.duties.ballot_secretary,
+    element: <BallotMinutes />,
+    detail: <BallotMinutes />,
+  },
+  {
+    path: "/periods",
+    label: "Đợt khóa luận",
+    icon: CalendarRange,
+    group: "Quản lý",
+    visible: has("Quản trị"),
+    element: <Periods />,
+    detail: <PeriodDetail />,
+  },
+  { path: "/scans", label: "Kết quả quét", icon: ScanSearch, group: "Quản lý", visible: has("Quản trị"), element: <Scans /> },
+  {
+    path: "/remuneration",
+    label: "Thống kê thù lao",
+    icon: Coins,
+    group: "Quản lý",
+    visible: has("Quản trị", "BCN Khoa", "Thư ký khoa"),
+    element: <Remuneration />,
+  },
+];
+
+export const pagesFor = (me: Me) => PAGES.filter((page) => page.visible(me));

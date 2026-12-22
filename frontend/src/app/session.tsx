@@ -1,0 +1,68 @@
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "../components/feedback";
+import type { Me } from "../model/user";
+import { ApiError, get, onExpired, post } from "../services/api";
+
+interface Session {
+  me: Me | null | undefined;
+  error: string | undefined;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const SessionContext = createContext<Session | null>(null);
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [me, setMe] = useState<Me | null>();
+  const [error, setError] = useState<string>();
+  const signedIn = useRef(false);
+
+  useEffect(() => {
+    signedIn.current = Boolean(me);
+  }, [me]);
+
+  useEffect(() => {
+    get<Me>("auth/me")
+      .then(setMe)
+      .catch((reason: ApiError) => (reason.status === 401 ? setMe(null) : setError(reason.message)));
+  }, []);
+
+  useEffect(
+    () =>
+      onExpired(() => {
+        if (signedIn.current) {
+          signedIn.current = false;
+          toast.error("Phiên đăng nhập đã hết. Hãy đăng nhập lại.");
+        }
+        setMe(null);
+      }),
+    [],
+  );
+
+  const login = useCallback(async (email: string, password: string) => {
+    setMe(await post<Me>("auth/login", { email, password }));
+  }, []);
+  const logout = useCallback(async () => {
+    await post<void>("auth/logout");
+    setMe(null);
+  }, []);
+
+  const session = useMemo(() => ({ me, error, login, logout }), [me, error, login, logout]);
+  return <SessionContext value={session}>{children}</SessionContext>;
+}
+
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) {
+    throw new Error("Thiếu SessionProvider");
+  }
+  return session;
+}
+
+export function useMe(): Me {
+  const { me } = useSession();
+  if (!me) {
+    throw new Error("Chưa đăng nhập");
+  }
+  return me;
+}
