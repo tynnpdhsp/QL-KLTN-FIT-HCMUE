@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { useLocation } from "react-router";
 import { toast } from "../components/feedback";
 import type { Me } from "../model/user";
-import { ApiError, get, onExpired, post } from "../services/api";
+import { ApiError, get, onChanged, onExpired, post } from "../services/api";
 
 interface Session {
   me: Me | null | undefined;
@@ -27,7 +27,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     signedIn.current = Boolean(me);
   }, [me]);
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     get<Me>("auth/me")
       .then((next) => setMe((current) => (current === null || isSame(current, next) ? current : next)))
       .catch((reason: ApiError) => {
@@ -37,7 +37,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setError(reason.message);
         }
       });
-  }, [pathname]);
+  }, []);
+
+  useEffect(refresh, [pathname]);
+  useEffect(() => onChanged(refresh), []);
 
   useEffect(
     () =>

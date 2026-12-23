@@ -5,12 +5,13 @@ import { Button } from "../components/Button";
 
 interface Props {
   pages: Page[];
+  waiting: Record<string, number>;
   active?: string;
   open: boolean;
   onClose: () => void;
 }
 
-export function Sidebar({ pages, active, open, onClose }: Props) {
+export function Sidebar({ pages, waiting, active, open, onClose }: Props) {
   const groups = [...new Set(pages.map((page) => page.group))];
   return (
     <>
@@ -45,6 +46,11 @@ export function Sidebar({ pages, active, open, onClose }: Props) {
                   >
                     <page.icon className="size-[18px] shrink-0" />
                     {page.label}
+                    {waiting[page.path] && (
+                      <span className="ml-auto min-w-6 rounded-full bg-danger px-1.5 text-center text-[13px] leading-6 text-white tabular-nums">
+                        {waiting[page.path]}
+                      </span>
+                    )}
                   </Link>
                 ))}
             </div>

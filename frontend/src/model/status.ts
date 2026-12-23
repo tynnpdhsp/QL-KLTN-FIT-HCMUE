@@ -8,6 +8,7 @@ const COLORS: Record<string, TagColor> = {
   "Đồng ý": "green",
   "Không đồng ý": "red",
   "Không duyệt": "red",
+  "Không thông qua": "red",
   "Chưa đạt": "red",
   "Đã khóa": "red",
   "Chưa quét": "blue",

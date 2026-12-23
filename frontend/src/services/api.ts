@@ -10,9 +10,14 @@ export class ApiError extends Error {
 }
 
 let expire = () => {};
+let change = () => {};
 
 export function onExpired(action: () => void) {
   expire = action;
+}
+
+export function onChanged(action: () => void) {
+  change = action;
 }
 
 export function fileUrl(path: string): string {
@@ -43,6 +48,9 @@ async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
       expire();
     }
     throw new ApiError(await explain(reply), reply.status);
+  }
+  if (init.method && !path.startsWith("auth/")) {
+    change();
   }
   const text = await reply.text();
   return (text ? JSON.parse(text) : undefined) as T;

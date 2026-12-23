@@ -1,4 +1,4 @@
-import { LoaderCircle } from "lucide-react";
+import { ChevronRight, Inbox, LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 
 export interface Column<T> {
@@ -34,9 +34,16 @@ function idOf(row: unknown): string | number {
 export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading, footer }: Props<T>) {
   if (rows.length === 0) {
     return (
-      <p className="flex min-h-32 items-center justify-center gap-2 p-6 text-center text-soft">
-        {loading ? <LoaderCircle className="size-5 animate-spin" aria-label="Đang tải" /> : empty}
-      </p>
+      <div className="flex min-h-40 flex-col items-center justify-center gap-2.5 p-6 text-center text-soft">
+        {loading ? (
+          <LoaderCircle className="size-5 animate-spin" aria-label="Đang tải" />
+        ) : (
+          <>
+            <Inbox className="size-8 stroke-[1.4] text-[#94a3b8]" />
+            {empty}
+          </>
+        )}
+      </div>
     );
   }
   return (
@@ -53,6 +60,7 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
               {column.title}
             </th>
           ))}
+          {onOpen && <th className="w-10" aria-hidden="true" />}
         </tr>
       </thead>
       <tbody className="block sm:table-row-group">
@@ -62,7 +70,7 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
             tabIndex={onOpen ? 0 : undefined}
             onClick={onOpen && (() => onOpen(row))}
             onKeyDown={onOpen && ((event) => event.key === "Enter" && event.target === event.currentTarget && onOpen(row))}
-            className={`block border-t border-line-soft px-4 py-3 first:border-t-0 sm:table-row sm:p-0 sm:first:border-t ${
+            className={`group block border-t border-line-soft px-4 py-3 first:border-t-0 sm:table-row sm:p-0 sm:first:border-t ${
               onOpen ? "cursor-pointer hover:bg-head focus-visible:-outline-offset-2" : ""
             }`}
           >
@@ -77,6 +85,11 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
                 {column.render(row)}
               </td>
             ))}
+            {onOpen && (
+              <td className="hidden pr-4 align-middle sm:table-cell" aria-hidden="true">
+                <ChevronRight className="size-5 text-[#cbd5e1] group-hover:text-primary" />
+              </td>
+            )}
           </tr>
         ))}
       </tbody>
@@ -94,6 +107,7 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
                 {footer[index]}
               </td>
             ))}
+            {onOpen && <td className="hidden sm:table-cell" />}
           </tr>
         </tfoot>
       )}

@@ -39,14 +39,14 @@ export function FormSheet({ form, topicExtra, hideFiles, children }: SheetProps)
       <Section title="Sinh viên">
         <FactStrip
           items={[
-            { label: "Họ và tên", value: student.name },
+            { label: "Họ và tên", value: <span className="font-medium">{student.name}</span> },
             { label: "Mã số SV", value: student.code },
+            { label: "Ngành", value: student.major },
             { label: "Ngày sinh", value: date(student.birthday) },
             { label: "Nơi sinh", value: student.birthplace },
-            { label: "Ngành", value: student.major },
             { label: "Điện thoại", value: student.phone },
             { label: "Email", value: student.email },
-            { label: "Địa chỉ liên lạc", value: student.address },
+            { label: "Địa chỉ liên lạc", value: student.address, double: true },
           ]}
         />
       </Section>
@@ -63,11 +63,11 @@ export function FormSheet({ form, topicExtra, hideFiles, children }: SheetProps)
         <Section key={item.role} title={item.role}>
           <FactStrip
             items={[
-              { label: "Họ và tên", value: item.name },
+              { label: "Họ và tên", value: <span className="font-medium">{item.name}</span> },
               { label: "Học vị", value: item.degree },
               { label: "Điện thoại", value: item.phone },
               { label: "Email", value: item.email },
-              { label: "Đơn vị công tác", value: item.workplace, wide: true },
+              { label: "Đơn vị công tác", value: item.workplace, double: true },
             ]}
           />
         </Section>
