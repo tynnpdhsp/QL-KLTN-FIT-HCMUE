@@ -25,6 +25,7 @@ import { MyTopics } from "../pages/MyTopics";
 import { OpenTopics } from "../pages/OpenTopics";
 import { Outline } from "../pages/Outline";
 import { OutlineMinutes } from "../pages/OutlineMinutes";
+import { OutlineMinutesDetail } from "../pages/OutlineMinutesDetail";
 import { PeriodDetail } from "../pages/PeriodDetail";
 import { Periods } from "../pages/Periods";
 import { Registration } from "../pages/Registration";
@@ -78,7 +79,7 @@ export const PAGES: Page[] = [
     group: "Duyệt và xác nhận",
     visible: (me) => me.duties.outline_secretary,
     element: <OutlineMinutes />,
-    detail: <OutlineMinutes />,
+    detail: <OutlineMinutesDetail />,
   },
   {
     path: "/ballots",
