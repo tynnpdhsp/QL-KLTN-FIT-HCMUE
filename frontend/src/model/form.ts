@@ -23,6 +23,15 @@ export interface WaitingForm {
   level: string;
 }
 
+export interface AssignedForm {
+  id: number;
+  student: string;
+  topic: string;
+  meets_at: string | null;
+  place: string | null;
+  minutes: string | null;
+}
+
 export interface FormDetail<Content = unknown> {
   id: number | null;
   kind: FormKind;

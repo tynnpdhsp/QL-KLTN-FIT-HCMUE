@@ -1,9 +1,11 @@
+import { isBallotMinutes } from "../../model/ballot";
 import type { FormDetail } from "../../model/form";
 import { FAILED, isMinutes, isOutline, type MinutesForm, type OutlineForm, type PlannedTask, resubmitNote } from "../../model/outline";
 import { dateTime } from "../../utils/format";
 import { FactStrip } from "../FactStrip";
 import { FileLink } from "../files";
 import { type Column, Table } from "../Table";
+import { BallotContent } from "./BallotContent";
 import { Section } from "./FormSheet";
 
 const COLUMNS: Column<PlannedTask>[] = [
@@ -87,5 +89,5 @@ export function FormContent({ form }: { form: FormDetail }) {
       </>
     );
   }
-  return null;
+  return isBallotMinutes(form) ? <BallotContent form={form} /> : null;
 }

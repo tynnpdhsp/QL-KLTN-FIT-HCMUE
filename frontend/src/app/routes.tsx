@@ -19,6 +19,7 @@ import type { Me, RoleName } from "../model/user";
 import { ApprovalDetail } from "../pages/ApprovalDetail";
 import { Approvals } from "../pages/Approvals";
 import { BallotMinutes } from "../pages/BallotMinutes";
+import { BallotMinutesDetail } from "../pages/BallotMinutesDetail";
 import { Home } from "../pages/Home";
 import { MyThesis } from "../pages/MyThesis";
 import { MyTopics } from "../pages/MyTopics";
@@ -88,7 +89,7 @@ export const PAGES: Page[] = [
     group: "Duyệt và xác nhận",
     visible: (me) => me.duties.ballot_secretary,
     element: <BallotMinutes />,
-    detail: <BallotMinutes />,
+    detail: <BallotMinutesDetail />,
   },
   {
     path: "/periods",

@@ -32,15 +32,6 @@ export interface MinutesContent extends MinutesDraft {
   members: { name: string; duty: string }[];
 }
 
-export interface AssignedOutline {
-  id: number;
-  student: string;
-  topic: string;
-  meets_at: string | null;
-  place: string | null;
-  minutes: string | null;
-}
-
 export type OutlineForm = FormDetail<OutlineContent>;
 export type MinutesForm = FormDetail<MinutesContent>;
 
