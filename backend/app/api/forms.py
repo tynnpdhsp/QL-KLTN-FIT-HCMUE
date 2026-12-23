@@ -5,13 +5,15 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from sqlalchemy import inspect
 
 from app.api.deps import SessionDep, UserDep, require
 from app.api.schemas import Out
 from app.business.errors import Forbidden, Missing
 from app.business.form import ApprovalForm
+from app.business.outline import Outline, OutlineMinutes
 from app.business.registration import Registration
-from app.business.status import ApprovalResult, DeadlineName, RoleName
+from app.business.status import ApprovalResult, DeadlineName, FormStatus, RoleName
 from app.business.user import User
 from app.data.form import FormDB
 from app.data.period import PeriodDB
@@ -79,7 +81,7 @@ class FileOut(BaseModel):
 
 
 class FormOut(BaseModel):
-    id: int
+    id: int | None
     kind: str
     code: str
     title: str
@@ -150,20 +152,56 @@ def show_levels(form: ApprovalForm) -> list[LevelOut]:
     return levels
 
 
-def show_content(form: ApprovalForm, forms: FormDB) -> dict[str, object]:
-    if not isinstance(form, Registration):
-        return {}
-    deadline = forms.deadlines.read_one(form.enrollment.period, DeadlineName.REGISTRATION)
+def show_deadline(form: ApprovalForm, name: DeadlineName, forms: FormDB) -> dict[str, object]:
+    deadline = forms.deadlines.read_one(form.enrollment.period, name)
+    return {"due_at": deadline.due_at, "locked": deadline.is_locked()}
+
+
+def show_outline(form: Outline, forms: FormDB) -> dict[str, object]:
+    minutes = forms.find_minutes(form) if form.id else None
+    done = minutes is not None and minutes.status == FormStatus.DONE
     return {
-        "transcript": form.transcript is not None,
-        "deadline": {"due_at": deadline.due_at, "locked": deadline.is_locked()},
+        "weeks": form.weeks,
+        "tasks": [{"week": item.week, "task": item.task, "note": item.note} for item in form.tasks],
+        "docx": form.docx is not None,
+        "pdf": form.pdf is not None,
+        "max_file_mb": form.enrollment.period.max_file_mb or 20,
+        "deadline": show_deadline(form, DeadlineName.OUTLINE, forms),
+        "conclusion": minutes.conclusion if done else None,
+        "allow_resubmit": minutes.allow_resubmit if done else None,
     }
+
+
+def show_minutes(form: OutlineMinutes) -> dict[str, object]:
+    council = form.outline.council
+    return {
+        "outline_id": form.outline_id or form.outline.id,
+        "meets_at": council.meets_at if council else None,
+        "place": council.place if council else None,
+        "members": [{"name": item.lecturer.name, "duty": item.duty} for item in form.members()],
+        "progress": form.progress,
+        "title_opinion": form.title_opinion,
+        "content_opinion": form.content_opinion,
+        "conclusion": form.conclusion,
+        "allow_resubmit": form.allow_resubmit,
+    }
+
+
+def show_content(form: ApprovalForm, forms: FormDB) -> dict[str, object]:
+    if isinstance(form, Registration):
+        return {
+            "transcript": form.transcript is not None,
+            "deadline": show_deadline(form, DeadlineName.REGISTRATION, forms),
+        }
+    if isinstance(form, Outline):
+        return show_outline(form, forms)
+    return show_minutes(form) if isinstance(form, OutlineMinutes) else {}
 
 
 def show_form(form: ApprovalForm, user: User, forms: FormDB) -> FormOut:
     return FormOut(
         id=form.id,
-        kind=form.kind,
+        kind=inspect(form).mapper.polymorphic_identity,
         code=form.CODE,
         title=form.TITLE,
         status=form.status,

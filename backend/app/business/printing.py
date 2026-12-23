@@ -1,7 +1,14 @@
-from collections.abc import Iterable
-from datetime import date
+from __future__ import annotations
 
+from collections.abc import Iterable
+from datetime import date, datetime
+from typing import TYPE_CHECKING
+
+from app.business.status import Duty
 from app.business.user import Lecturer, Student
+
+if TYPE_CHECKING:
+    from app.business.council import Council
 
 BLANK = "……"
 
@@ -34,3 +41,20 @@ def print_guides(guides: Iterable[Lecturer]) -> dict[str, str]:
     people = list(guides)
     fields = ("name", "workplace", "address", "phone", "email")
     return {field: together(getattr(person, field) for person in people) for field in fields}
+
+
+def print_time(at: datetime | None) -> str:
+    return f"{at:%H:%M}, ngày {at:%d/%m/%Y}" if at else ""
+
+
+def print_meeting(council: Council) -> dict[str, str]:
+    def names(duty: Duty) -> str:
+        return together(item.lecturer.name for item in council.members if item.duty == duty)
+
+    return {
+        "at": print_time(council.meets_at),
+        "place": council.place or "",
+        "chair": names(Duty.CHAIR),
+        "secretary": names(Duty.SECRETARY),
+        "members": names(Duty.MEMBER),
+    }

@@ -1,11 +1,15 @@
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.business.council import CouncilMember, OutlineCouncil
 from app.business.errors import Missing
 from app.business.form import Approval, ApprovalForm, Form, Signature
-from app.business.period import Period
-from app.business.status import WAITING_PREFIX
+from app.business.outline import Outline, OutlineMinutes
+from app.business.period import Enrollment, Period
+from app.business.status import WAITING_PREFIX, Duty
 from app.business.user import User
 from app.data.log import ActivityLogDB, EmailDB
 from app.data.period import DeadlineDB
@@ -38,6 +42,39 @@ class FormDB:
             if form.enrollment.period_id == period.id and form.waits_for(viewer, self.users)
         ]
         return sorted(forms, key=lambda form: form.submitted_at)
+
+    def read_outline(self, outline_id: int) -> Outline:
+        outline = self.session.get(Outline, outline_id)
+        if outline is None:
+            raise Missing("Không tìm thấy đề cương.")
+        return outline
+
+    def read_assigned(self, period: Period, secretary: User) -> Sequence[Outline]:
+        query = (
+            select(Outline)
+            .join(OutlineCouncil, OutlineCouncil.id == Outline.council_id)
+            .join(CouncilMember, CouncilMember.council_id == OutlineCouncil.id)
+            .where(
+                OutlineCouncil.period_id == period.id,
+                CouncilMember.lecturer_id == secretary.id,
+                CouncilMember.duty == Duty.SECRETARY,
+            )
+            .order_by(OutlineCouncil.meets_at.desc(), Outline.id)
+        )
+        return self.session.scalars(query).all()
+
+    def find_outline(self, enrollment: Enrollment) -> Outline | None:
+        query = select(Outline).where(Outline.enrollment_id == enrollment.id)
+        return self.session.scalars(query).one_or_none()
+
+    def find_minutes(self, outline: Outline) -> OutlineMinutes | None:
+        query = (
+            select(OutlineMinutes)
+            .where(OutlineMinutes.outline_id == outline.id)
+            .order_by(OutlineMinutes.id.desc())
+            .limit(1)
+        )
+        return self.session.scalars(query).one_or_none()
 
     def lock(self, form: Form) -> None:
         self.session.execute(select(Form.id).where(Form.id == form.id).with_for_update())
