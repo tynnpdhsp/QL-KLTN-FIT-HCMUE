@@ -13,7 +13,7 @@ interface Props<T> {
 
 export function Segmented<T extends string>({ items, value, onChange, label }: Props<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex max-w-full gap-0.5 overflow-x-auto rounded-control bg-page p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex max-w-full flex-wrap gap-0.5 rounded-control bg-page p-0.5">
       {items.map((item) => (
         <button
           key={item.value}
