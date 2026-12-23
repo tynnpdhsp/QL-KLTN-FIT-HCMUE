@@ -1,0 +1,48 @@
+name: kltn-app
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: kltn
+      POSTGRES_PASSWORD: kltn
+      POSTGRES_DB: kltn
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kltn -h 127.0.0.1"]
+      interval: 3s
+      retries: 20
+  mail:
+    image: axllent/mailpit:v1.31.4
+    ports:
+      - "127.0.0.1:8081:8025"
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://kltn:kltn@db:5432/kltn
+      SITE_URL: http://localhost:8080
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+    volumes:
+      - data:/srv/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/openapi.json')"]
+      interval: 60s
+      start_period: 90s
+      start_interval: 2s
+  web:
+    build: frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db:
+  data:

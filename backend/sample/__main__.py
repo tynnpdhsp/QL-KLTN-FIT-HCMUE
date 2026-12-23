@@ -1,5 +1,9 @@
 import shutil
+import sys
 
+from sqlalchemy import inspect, select
+
+from app.business.user import User
 from app.config import ROOT, settings
 from app.infrastructure.database import SessionLocal, engine
 from sample.load import load
@@ -16,8 +20,17 @@ def reset() -> None:
     shutil.rmtree(settings.storage_dir, ignore_errors=True)
 
 
+def is_loaded() -> bool:
+    with engine.connect() as connection:
+        found = inspect(connection).has_table(User.__tablename__)
+        return found and connection.scalar(select(User.id).limit(1)) is not None
+
+
 if __name__ == "__main__":
-    reset()
-    with SessionLocal.begin() as session:
-        load(session)
-    print(f"Đã nạp dữ liệu mẫu. Mọi tài khoản có mật khẩu {PASSWORD}")
+    if "--if-empty" in sys.argv and is_loaded():
+        print("Cơ sở dữ liệu đã có dữ liệu, giữ nguyên.")
+    else:
+        reset()
+        with SessionLocal.begin() as session:
+            load(session)
+        print(f"Đã nạp dữ liệu mẫu. Mọi tài khoản có mật khẩu {PASSWORD}")

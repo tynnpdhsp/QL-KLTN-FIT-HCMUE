@@ -2,6 +2,25 @@
 
 Hệ thống hỗ trợ Khoa Công nghệ Thông tin, Trường Đại học Sư phạm Thành phố Hồ Chí Minh quản lý một đợt khóa luận, từ lúc mở đợt tới lúc thống kê thù lao.
 
+## Chạy nhanh bằng Docker
+
+Cách này dùng để xem thử hệ thống, chỉ cần [Docker Desktop](https://docs.docker.com/desktop/) chạy sẵn. Vào thư mục gốc của mã nguồn rồi gõ:
+
+```
+docker compose -f compose.app.yaml up -d --build
+```
+
+Lần đầu mất vài phút để tải và dựng. Hệ thống tự nạp dữ liệu mẫu.
+
+| Địa chỉ | Nội dung |
+|---|---|
+| http://localhost:8080 | Giao diện |
+| http://localhost:8081 | Email hệ thống đã gửi |
+
+Đăng nhập bằng một tài khoản ở mục [Tài khoản mẫu](#tài-khoản-mẫu). Dừng hệ thống bằng `docker compose -f compose.app.yaml down`, dữ liệu vẫn được giữ. Thêm `-v` vào cuối lệnh dừng để xóa dữ liệu, lần chạy sau hệ thống nạp lại dữ liệu mẫu.
+
+Các mục dưới đây dành cho người viết code.
+
 ## Cần có
 
 - [Git](https://git-scm.com/downloads)
@@ -127,6 +146,7 @@ frontend/src/
 
 ## Khi gặp lỗi
 
+- **Cổng 8080 hoặc 8081 đang bận**: tắt chương trình đang dùng cổng đó, hoặc đổi số cổng trong `compose.app.yaml`.
 - **`Cannot connect to the Docker daemon`**: mở Docker Desktop, chờ chạy xong rồi gõ lại lệnh.
 - **`connection refused` ở cổng 5434**: cơ sở dữ liệu chưa bật. Chạy `docker compose up -d`.
 - **Cổng 5173 hoặc 8000 đang bận**: tắt chương trình đang dùng cổng đó.

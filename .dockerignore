@@ -1,0 +1,7 @@
+.git
+.env
+frontend
+**/__pycache__
+backend/storage
+backend/tests
+Ke_hoach_code
