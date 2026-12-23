@@ -179,7 +179,7 @@ def test_minutes_are_confirmed_and_printed(client_as, session, ink):
     refused(send(secretary, path, ink), 409, SENT)
     [item] = [item for item in waiting_of(client_as("gv06")) if item["id"] == form["id"]]
     assert (item["name"], item["student"]) == ("Biên bản kiểm phiếu", "Dương Hồng Phúc")
-    assert client_as("sv15").get("/api/home").json()["steps"][3]["status"] == "Chưa có"
+    assert client_as("sv15").get("/api/home").json()["steps"][3]["status"] == "Chờ kết quả"
 
     done = confirm(client_as("gv06"), form["id"], ink).json()
     assert (done["status"], done["content"]["average"]) == ("Hoàn thành", 8.8)

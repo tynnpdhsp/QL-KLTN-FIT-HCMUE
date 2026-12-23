@@ -1,4 +1,13 @@
+from datetime import timedelta
+
 import pytest
+from sqlalchemy import select
+
+from app.business.remuneration import Regulation, RegulationQuota
+from app.data.period import PeriodDB
+from tests.test_forms import confirm, waiting_of
+from tests.test_outlines import RECORD, minutes_path
+from tests.test_registrations import form_of
 
 
 def cards(client):
@@ -19,8 +28,58 @@ def test_department_sees_its_waiting_topics(client_as):
     assert cards(client_as("bm03"))["Đề tài chờ duyệt"] == 0
 
 
-def test_admin_cards(client_as):
-    assert cards(client_as("quantri")) == {"Khóa luận chưa quét": 1, "SV của đợt khóa luận": 18}
+def test_staff_cards(client_as):
+    expected = {"SV của đợt": 18, "Đề tài đã duyệt": 20, "Khóa luận đã nộp": 5}
+    assert cards(client_as("quantri")) == expected
+    assert cards(client_as("thukykhoa")) == expected
+    assert cards(client_as("bcnkhoa")) == {"Mẫu chờ xác nhận": 1, **expected}
+    notes = [card["note"] for card in client_as("quantri").get("/api/home").json()["cards"]]
+    assert notes == ["2 SV chưa đăng ký", "6 đề tài còn trống", "1 khóa luận chưa quét"]
+
+
+@pytest.mark.parametrize(("account", "guided", "limit"), [("gv01", 6, 9), ("gv05", 1, 3)])
+def test_lecturer_sees_guided_students_and_the_limit(client_as, account, guided, limit):
+    home = client_as(account).get("/api/home").json()
+    card = next(card for card in home["cards"] if card["label"] == "SV đang hướng dẫn")
+    assert (card["value"], card["note"]) == (guided, f"tối đa {limit} SV theo quy định")
+    assert len(home["students"]) == guided
+    last = home["students"][-1]
+    assert (last["name"], last["step"], last["status"]) == ("Tạ Thanh Tâm", "Đã bảo vệ", "8,5 điểm")
+
+
+def test_home_works_without_a_regulation(client_as, session):
+    for quota in session.scalars(select(RegulationQuota)):
+        session.delete(quota)
+    session.flush()
+    for regulation in session.scalars(select(Regulation)):
+        session.delete(regulation)
+    session.flush()
+    notes = [card["note"] for card in client_as("gv01").get("/api/home").json()["cards"]]
+    assert "trong đợt này" in notes
+
+
+def bars(client, title):
+    charts = client.get("/api/home").json()["charts"]
+    chart = next(chart for chart in charts if chart["title"] == title)
+    return {bar["label"]: bar["value"] for bar in chart["bars"]}
+
+
+def test_charts_count_every_student_once(client_as):
+    assert bars(client_as("bcnkhoa"), "Số SV theo bước") == {
+        "Đăng ký đề tài": 7,
+        "Đề cương": 4,
+        "Khóa luận": 4,
+        "Bảo vệ": 2,
+        "Đã bảo vệ": 1,
+    }
+    assert bars(client_as("quantri"), "Số SV theo bộ môn phụ trách đề tài") == {
+        "Khoa học Máy tính": 8,
+        "Hệ thống Thông tin và Mạng Truyền thông": 6,
+        "Công nghệ Giáo dục": 2,
+    }
+    department = bars(client_as("bm01"), "Số SV theo bước, đề tài của bộ môn")
+    assert sum(department.values()) == 8
+    assert client_as("gv01").get("/api/home").json()["charts"] == []
 
 
 def test_eight_deadlines_are_open(client_as):
@@ -50,13 +109,13 @@ def test_deadline_locks_after_its_time(client_as, at):
         (7, "Không đồng ý", "Chưa nộp", "Chưa nộp", "Chưa có"),
         (8, "Hoàn thành", "Chưa nộp", "Chưa nộp", "Chưa có"),
         (9, "Hoàn thành", "Chờ GVHD chính", "Chưa nộp", "Chưa có"),
-        (10, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
-        (11, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
+        (10, "Hoàn thành", "Chờ hội đồng", "Chưa nộp", "Chưa có"),
+        (11, "Hoàn thành", "Chờ hội đồng", "Chưa nộp", "Chưa có"),
         (12, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
         (13, "Hoàn thành", "Hoàn thành", "Chưa quét", "Chưa có"),
         (14, "Hoàn thành", "Hoàn thành", "Chưa đạt", "Chưa có"),
-        (15, "Hoàn thành", "Hoàn thành", "Đạt", "Chưa có"),
-        (16, "Hoàn thành", "Hoàn thành", "Đạt", "Chưa có"),
+        (15, "Hoàn thành", "Hoàn thành", "Đạt", "Chờ kết quả"),
+        (16, "Hoàn thành", "Hoàn thành", "Đạt", "Chờ kết quả"),
         (17, "Hoàn thành", "Hoàn thành", "Đạt", "8,5 điểm"),
         (18, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
     ],
@@ -64,6 +123,97 @@ def test_deadline_locks_after_its_time(client_as, at):
 def test_each_student_stops_at_one_step(client_as, number, registration, outline, thesis, defence):
     steps = client_as(f"sv{number:02}").get("/api/home").json()["steps"]
     assert [step["status"] for step in steps] == [registration, outline, thesis, defence]
+
+
+@pytest.mark.parametrize(
+    ("number", "title", "path", "due"),
+    [
+        (1, "Chọn đề tài khóa luận", "/topics", True),
+        (3, "Gửi phiếu đăng ký đề tài", "/registration", True),
+        (5, "Phiếu đăng ký đang chờ Bộ môn", "/registration", False),
+        (7, "Phiếu đăng ký bị trả về", "/registration", True),
+        (8, "Nộp đề cương", "/outline", True),
+        (9, "Đề cương đang chờ GVHD chính", "/outline", False),
+        (10, "Đề cương chờ hội đồng xét", "/outline", False),
+        (12, "Nộp khóa luận", "/thesis", True),
+        (13, "Khóa luận chờ quét trùng lặp", "/thesis", False),
+        (14, "Kết quả quét chưa đạt", "/thesis", True),
+        (15, "Chờ kết quả bảo vệ", "/thesis", False),
+        (17, "Bạn đã bảo vệ khóa luận", "", False),
+    ],
+)
+def test_each_student_is_told_the_next_thing_to_do(client_as, number, title, path, due):
+    task = client_as(f"sv{number:02}").get("/api/home").json()["task"]
+    assert (task["title"], task["path"], task["due_at"] is not None) == (title, path, due)
+
+
+def test_deadline_of_the_task_follows_the_round(client_as, session):
+    deadlines = PeriodDB(session).current().deadlines
+    for account, number in (("sv12", 1), ("sv18", 2)):
+        due_at = next(
+            item.due_at
+            for item in deadlines
+            if item.name == "Nộp khóa luận" and item.round.number == number
+        )
+        home = client_as(account).get("/api/home").json()
+        assert home["task"]["due_at"] == due_at.isoformat()
+
+
+@pytest.mark.parametrize(
+    ("account", "reached"), [("sv04", 0), ("sv10", 1), ("sv18", 2), ("sv15", 3)]
+)
+def test_steps_before_the_current_one_are_done(client_as, account, reached):
+    steps = client_as(account).get("/api/home").json()["steps"]
+    states = [step["state"] for step in steps]
+    assert states == ["done"] * reached + ["current"] + ["next"] * (3 - reached)
+
+
+def test_failed_outline_is_shown(client_as, session, ink):
+    secretary, path = client_as("gv03"), minutes_path(session)
+    failed = {"conclusion": "Không thông qua đề cương", "allow_resubmit": True}
+    secretary.put(path, json={**RECORD, **failed})
+    form = secretary.post(f"{path}/submit", json={"signature": ink}).json()
+    assert client_as("sv10").get("/api/home").json()["steps"][1]["status"] == "Chờ hội đồng"
+    confirm(client_as("bm02"), form["id"], ink)
+    home = client_as("sv10").get("/api/home").json()
+    assert (home["steps"][1]["status"], home["steps"][1]["state"]) == ("Không thông qua", "current")
+    assert home["task"]["note"] == "Hội đồng cho sửa và nộp lại đề cương."
+
+
+def waiting(client):
+    return client.get("/api/auth/me").json()["waiting"]
+
+
+@pytest.mark.parametrize(
+    ("account", "counts"),
+    [
+        ("quantri", {"/scans": 1}),
+        ("bcnkhoa", {"/approvals": 1}),
+        ("bm01", {"/approvals": 1, "/topic-reviews": 1}),
+        ("gv03", {"/outline-minutes": 1}),
+        ("gv05", {"/ballots": 1}),
+        ("gv04", {}),
+        ("sv01", {}),
+        ("thukykhoa", {}),
+    ],
+)
+def test_menu_counts_what_waits(client_as, account, counts):
+    assert waiting(client_as(account)) == counts
+
+
+def test_menu_counts_drop_after_the_work(client_as, session, ink):
+    confirm(client_as("gv01"), form_of(session, "sv04").id, ink)
+    assert waiting(client_as("gv01")) == {}
+    assert waiting(client_as("bm01"))["/approvals"] == 2
+    [item] = waiting_of(client_as("bm02"))
+    confirm(client_as("bm02"), item["id"], ink, agree=False, comment="Thiếu ý kiến.")
+    assert waiting(client_as("gv03")) == {"/outline-minutes": 2}
+
+
+def test_nothing_waits_when_no_period_is_open(client_as, session, at):
+    at((PeriodDB(session).current().last_deadline().due_at + timedelta(seconds=1)).isoformat())
+    assert waiting(client_as("bcnkhoa")) == {}
+    assert client_as("bcnkhoa").get("/api/home").json()["cards"] == []
 
 
 def test_departments(client_as):

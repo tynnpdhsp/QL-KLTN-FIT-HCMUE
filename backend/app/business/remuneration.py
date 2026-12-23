@@ -36,6 +36,10 @@ class Regulation(Base):
     def search(regulations: RegulationDB, day: date) -> Regulation:
         return regulations.read(day)
 
+    def quota_of(self, lecturer: Lecturer) -> int | None:
+        limits = {item.degree: item.max_students for item in self.quotas}
+        return limits.get(lecturer.title or "") or limits.get(lecturer.degree or "")
+
 
 class RegulationQuota(Base):
     __tablename__ = "Số SV hướng dẫn tối đa"

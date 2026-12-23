@@ -4,10 +4,16 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import COOKIE, SessionDep, UserDep
 from app.api.schemas import DepartmentOut, Out
+from app.business.council import GradingCouncil
 from app.business.errors import TooMany, Unauthorized
+from app.business.outline import Outline
+from app.business.period import Period
+from app.business.status import RoleName
 from app.business.user import Lecturer, User
 from app.config import settings
 from app.data.council import CouncilDB
+from app.data.form import FormDB
+from app.data.home import HomeDB
 from app.data.period import PeriodDB
 from app.data.user import UserDB
 from app.infrastructure import security
@@ -39,6 +45,25 @@ class Me(BaseModel):
     department: DepartmentOut | None
     period: PeriodBrief | None
     duties: Duties
+    waiting: dict[str, int]
+
+
+def count_waiting(user: User, period: Period, session: Session) -> dict[str, int]:
+    forms, counts, waiting = FormDB(session), HomeDB(session), {}
+    if user.has_role(RoleName.ADMIN):
+        waiting["/scans"] = counts.count_theses(period, unscanned=True)
+    if user.has_role(RoleName.LECTURER, RoleName.DEPARTMENT, RoleName.DEAN):
+        waiting["/approvals"] = len(forms.read_waiting(period, user))
+    if isinstance(user, Lecturer):
+        outlines = Outline.search(forms, period, user)
+        councils = GradingCouncil.search(CouncilDB(session), period, user)
+        minutes = [forms.find_minutes(item) for item in outlines]
+        ballots = [forms.find_ballot_minutes(item) for item in councils]
+        waiting["/outline-minutes"] = counts.count_unwritten(minutes)
+        waiting["/ballots"] = counts.count_unwritten(ballots)
+        if user.has_role(RoleName.DEPARTMENT) and user.department:
+            waiting["/topic-reviews"] = counts.count_waiting_topics(period, user.department)
+    return {path: count for path, count in waiting.items() if count}
 
 
 def describe(user: User, session: Session) -> Me:
@@ -59,6 +84,7 @@ def describe(user: User, session: Session) -> Me:
         department=DepartmentOut.model_validate(department) if department else None,
         period=PeriodBrief.model_validate(period) if period else None,
         duties=duties,
+        waiting=count_waiting(user, period, session) if period else {},
     )
 
 
