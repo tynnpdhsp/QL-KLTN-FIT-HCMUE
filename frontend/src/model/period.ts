@@ -24,3 +24,19 @@ export interface Round {
   year: string;
   ended: boolean;
 }
+
+export function schoolYear(start: number): string {
+  return `${start} – ${start + 1}`;
+}
+
+export function periodStatus(period: Period): "Đang mở" | "Đã kết thúc" {
+  return period.ended_on ? "Đã kết thúc" : "Đang mở";
+}
+
+export function endsPeriod(deadline: Deadline): boolean {
+  return deadline.name === "Nộp bản hoàn chỉnh" && deadline.round === 2;
+}
+
+export function isWithin(value: number | null, low: number, high: number): value is number {
+  return value !== null && Number.isInteger(value) && value >= low && value <= high;
+}
