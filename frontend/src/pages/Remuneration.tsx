@@ -12,11 +12,11 @@ import type { RemunerationNumbers, RemunerationRow, RemunerationTable } from "..
 import { get } from "../services/api";
 
 const NUMBERS: { key: keyof RemunerationNumbers; title: string }[] = [
-  { key: "supervised", title: "Đề tài hướng dẫn" },
+  { key: "supervised", title: "Đề tài hướng\u00a0dẫn" },
   { key: "paid", title: "Được thanh\u00a0toán" },
   { key: "chair", title: "Chủ tịch" },
   { key: "secretary", title: "Thư ký" },
-  { key: "reviewer", title: "Ủy viên phản biện" },
+  { key: "reviewer", title: "Ủy viên phản\u00a0biện" },
 ];
 
 function digits(value: number) {

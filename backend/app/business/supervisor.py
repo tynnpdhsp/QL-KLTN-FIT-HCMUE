@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -18,3 +20,7 @@ class Supervisor(Base):
     lecturer_id: Mapped[int] = mapped_column("mã GV", ForeignKey(Lecturer.id))
     enrollment: Mapped[Enrollment] = relationship()
     lecturer: Mapped[Lecturer] = relationship()
+
+
+def count_load(enrollments: Iterable[Enrollment]) -> float:
+    return sum(1 / max(1, len(item.supervisors)) for item in enrollments)

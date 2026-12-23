@@ -9,10 +9,11 @@ from app.api.deps import SessionDep, UserDep
 from app.api.schemas import DepartmentOut, Out
 from app.business.clock import today
 from app.business.errors import Missing
-from app.business.period import Deadline, Period
+from app.business.period import Deadline, Enrollment, Period
 from app.business.progress import FINISHED, Progress, count_steps
 from app.business.remuneration import Regulation
 from app.business.status import RoleName
+from app.business.supervisor import count_load
 from app.business.user import Department, Lecturer, User
 from app.data.form import FormDB
 from app.data.home import HomeDB
@@ -101,12 +102,16 @@ def waiting_card(user: User, period: Period, session: Session) -> Card:
     return Card(label="Mẫu chờ xác nhận", value=len(waiting), note=note, path="/approvals")
 
 
-def quota_note(lecturer: Lecturer, session: Session) -> str:
+def guided_card(lecturer: Lecturer, guided: Sequence[Enrollment], session: Session) -> Card:
+    note = "trong đợt này"
     try:
         quota = Regulation.search(RegulationDB(session), today()).quota_of(lecturer)
     except Missing:
         quota = None
-    return f"tối đa {quota} SV theo quy định" if quota else "trong đợt này"
+    if quota:
+        load = f"{count_load(guided):.1f}".replace(".", ",").removesuffix(",0")
+        note = f"tính {load} trên mức tối đa {quota} SV"
+    return Card(label="SV đang hướng dẫn", value=len(guided), note=note)
 
 
 def cards_of(user: User, period: Period, session: Session) -> list[Card]:
@@ -118,8 +123,8 @@ def cards_of(user: User, period: Period, session: Session) -> list[Card]:
         note = f"bộ môn {user.department.name}"
         cards.append(Card(label="Đề tài chờ duyệt", value=value, note=note, path="/topic-reviews"))
     if user.has_role(RoleName.LECTURER) and isinstance(user, Lecturer):
-        guided = len(counts.read_enrollments(period, lecturer=user))
-        cards.append(Card(label="SV đang hướng dẫn", value=guided, note=quota_note(user, session)))
+        guided = counts.read_enrollments(period, lecturer=user)
+        cards.append(guided_card(user, guided, session))
         taken = counts.count_taken_topics(period, user)
         value = counts.count_topics(period, user)
         note = f"{taken} đề tài đã có SV"

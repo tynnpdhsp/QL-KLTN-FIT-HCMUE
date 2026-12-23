@@ -37,11 +37,17 @@ def test_staff_cards(client_as):
     assert notes == ["2 SV chưa đăng ký", "6 đề tài còn trống", "1 khóa luận chưa quét"]
 
 
-@pytest.mark.parametrize(("account", "guided", "limit"), [("gv01", 6, 9), ("gv05", 1, 3)])
-def test_lecturer_sees_guided_students_and_the_limit(client_as, account, guided, limit):
+@pytest.mark.parametrize(
+    ("account", "guided", "note"),
+    [
+        ("gv01", 6, "tính 5,5 trên mức tối đa 9 SV"),
+        ("gv05", 1, "tính 0,5 trên mức tối đa 3 SV"),
+    ],
+)
+def test_lecturer_sees_guided_students_and_the_limit(client_as, account, guided, note):
     home = client_as(account).get("/api/home").json()
     card = next(card for card in home["cards"] if card["label"] == "SV đang hướng dẫn")
-    assert (card["value"], card["note"]) == (guided, f"tối đa {limit} SV theo quy định")
+    assert (card["value"], card["note"]) == (guided, note)
     assert len(home["students"]) == guided
     last = home["students"][-1]
     assert (last["name"], last["step"], last["status"]) == ("Tạ Thanh Tâm", "Đã bảo vệ", "8,5 điểm")
