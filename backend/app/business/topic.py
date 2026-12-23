@@ -57,6 +57,7 @@ class Topic(Base):
         topics.add(topic)
 
     def edit(self, topics: TopicDB, title: str, description: str) -> None:
+        self.period.check_open()
         topics.lock(self)
         if topics.has_registration(self):
             raise Refused("Đề tài đang có phiếu đăng ký nên không sửa được.")
@@ -64,6 +65,7 @@ class Topic(Base):
         topics.update(self)
 
     def withdraw(self, topics: TopicDB) -> None:
+        self.period.check_open()
         topics.lock(self)
         if topics.has_registration(self):
             raise Refused("Đề tài đang có phiếu đăng ký nên không gỡ được.")
@@ -71,12 +73,14 @@ class Topic(Base):
         topics.update(self)
 
     def resubmit(self, topics: TopicDB) -> None:
+        self.period.check_open()
         if self.status != TopicStatus.REJECTED:
             raise Refused("Đề tài này không cần gửi lại.")
         self.status = TopicStatus.WAITING
         topics.update(self)
 
     def review(self, topics: TopicDB, approve: bool, comment: str | None) -> None:
+        self.period.check_open()
         if self.status != TopicStatus.WAITING:
             raise Refused("Đề tài này đã được xử lý.")
         comment = (comment or "").strip() or None

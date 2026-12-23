@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import pytest
 
 from app.data.period import EnrollmentDB, PeriodDB
@@ -234,6 +236,21 @@ def test_unknown_topic(client_as):
 )
 def test_wrong_role(client_as, account, path):
     assert client_as(account).get(f"/api/topics/{path}").status_code == 403
+
+
+def test_topics_of_an_ended_period_are_read_only(client_as, session, at):
+    lecturer, head = client_as("gv01"), client_as("bm01")
+    free = f"/api/topics/{topic_of(session, 'sv03').id}"
+    rejected = f"/api/topics/{with_status(lecturer, 'Không duyệt')['id']}"
+    waiting = f"/api/topics/{with_status(head, 'Chờ duyệt', 'reviews')['id']}"
+    last = PeriodDB(session).current().last_deadline()
+    at((last.due_at + timedelta(seconds=1)).isoformat())
+    body = {"title": TITLE, "description": "Mô tả mới."}
+    message = "Đợt khóa luận đã kết thúc nên không sửa được."
+    refused(lecturer.put(free, json=body), 409, message)
+    refused(lecturer.delete(free), 409, message)
+    refused(lecturer.post(f"{rejected}/resubmit"), 409, message)
+    refused(head.post(f"{waiting}/review", json={"approve": True}), 409, message)
 
 
 def test_no_open_period(client_as, session):
