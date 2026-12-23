@@ -25,6 +25,10 @@ export interface Round {
   ended: boolean;
 }
 
+export function roundName(round: Round): string {
+  return `Đợt báo cáo ${round.number}, ${round.year}`;
+}
+
 export function schoolYear(start: number): string {
   return `${start} – ${start + 1}`;
 }

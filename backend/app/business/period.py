@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Sequence
 from datetime import date, datetime
 from typing import TYPE_CHECKING
@@ -8,7 +9,7 @@ from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.business.base import Base
-from app.business.clock import now
+from app.business.clock import now, today
 from app.business.errors import Invalid, Refused
 from app.business.log import ActivityLog, Email
 from app.business.status import DeadlineName
@@ -17,9 +18,11 @@ from app.config import settings
 
 if TYPE_CHECKING:
     from app.business.registration import Registration
+    from app.business.remuneration import Remuneration
     from app.business.supervisor import Supervisor
     from app.data.log import ActivityLogDB, EmailDB
-    from app.data.period import DeadlineDB, PeriodDB
+    from app.data.period import DeadlineDB, PeriodDB, RoundDB
+    from app.data.remuneration import RegulationDB, RemunerationDB
 
 SCHEDULE = (
     (DeadlineName.REGISTRATION, None, True),
@@ -134,6 +137,29 @@ class Round(Base):
     period_id: Mapped[int] = mapped_column("mã đợt khóa luận", ForeignKey(Period.id))
     period: Mapped[Period] = relationship(back_populates="rounds")
 
+    def paid_limit(self, regulations: RegulationDB) -> int:
+        from app.business.remuneration import Regulation
+
+        day = self.period.ended_on or today()
+        return Regulation.search(regulations, day).max_paid_topics
+
+    def remuneration(
+        self, rounds: RoundDB, regulations: RegulationDB, adjusted: RemunerationDB
+    ) -> list[Remuneration]:
+        from app.business.remuneration import Remuneration
+
+        used = Counter()
+        for earlier in self.period.rounds:
+            if earlier.number < self.number:
+                for row in earlier.remuneration(rounds, regulations, adjusted):
+                    used[row.lecturer] += row.paid
+        limit = self.paid_limit(regulations)
+        rows = {row.lecturer: row for row in rounds.read_remuneration(self)}
+        for lecturer, row in rows.items():
+            row.paid = min(row.supervised, max(0, limit - used[lecturer]))
+        rows |= {row.lecturer: row for row in Remuneration.search(adjusted, self)}
+        return sorted((row for row in rows.values() if any(row.numbers())), key=Remuneration.place)
+
 
 class Deadline(Base):
     __tablename__ = "Lần nộp"
@@ -208,3 +234,6 @@ class Enrollment(Base):
     supervisors: Mapped[list[Supervisor]] = relationship(
         "Supervisor", viewonly=True, order_by="Supervisor.role"
     )
+
+    def paid_supervisor(self) -> Supervisor:
+        return next((item for item in self.supervisors if item.paid), self.supervisors[0])

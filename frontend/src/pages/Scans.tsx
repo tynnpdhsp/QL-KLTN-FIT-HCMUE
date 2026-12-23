@@ -14,7 +14,7 @@ import { Strip } from "../components/Strip";
 import { Cell, type Column, Table } from "../components/Table";
 import { StatusTag } from "../components/Tag";
 import { useLoad } from "../hooks/useLoad";
-import { isWithin, type Round } from "../model/period";
+import { isWithin, type Round, roundName } from "../model/period";
 import { filePath, MAX_DUPLICATE, scanStatus, type ScanStatus, type ThesisRow } from "../model/thesis";
 import { type ApiError, get, upload } from "../services/api";
 import { dateTime } from "../utils/format";
@@ -156,7 +156,7 @@ export function Scans() {
           <div className="w-72">
             <Select
               label="Đợt báo cáo"
-              options={(rounds.data ?? []).map((item) => ({ value: item.id, label: `Đợt báo cáo ${item.number}, ${item.year}` }))}
+              options={(rounds.data ?? []).map((item) => ({ value: item.id, label: roundName(item) }))}
               value={round.id}
               onChange={setChosen}
             />
