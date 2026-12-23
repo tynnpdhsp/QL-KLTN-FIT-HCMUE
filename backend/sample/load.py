@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -90,8 +90,11 @@ class Loader:
         self.session.flush()
         return item
 
-    def tick(self, hours: int = 5) -> datetime:
-        self.clock += timedelta(hours=hours)
+    def tick(self) -> datetime:
+        self.clock += timedelta(hours=2)
+        if not 8 <= self.clock.hour < 17:
+            day = self.clock.date() + timedelta(days=self.clock.hour >= 17)
+            self.clock = datetime.combine(day, time(8, self.clock.minute))
         return self.clock
 
     def file(self, name: str) -> str:
