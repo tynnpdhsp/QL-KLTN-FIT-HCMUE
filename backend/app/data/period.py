@@ -1,17 +1,81 @@
+from collections.abc import Sequence
+
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.business.errors import Refused
+from app.business.clock import now
+from app.business.errors import Missing, Refused
 from app.business.period import Deadline, Enrollment, Period, Round
 from app.business.status import DeadlineName
-from app.business.user import User
+from app.business.user import Student, User
 
 
 class PeriodDB:
     def __init__(self, session: Session) -> None:
         self.session = session
 
+    def read(self, period_id: int) -> Period:
+        self.end_overdue()
+        period = self.session.get(Period, period_id)
+        if period is None:
+            raise Missing("Không tìm thấy đợt khóa luận.")
+        return period
+
+    def read_list(self, ended: bool | None = None) -> Sequence[Period]:
+        self.end_overdue()
+        query = select(Period).order_by(Period.year.desc())
+        if ended is not None:
+            query = query.where(
+                Period.ended_on.is_not(None) if ended else Period.ended_on.is_(None)
+            )
+        return self.session.scalars(query).all()
+
+    def read_students(self, period: Period) -> Sequence[Student]:
+        query = (
+            select(Student)
+            .join(Enrollment, Enrollment.student_id == Student.id)
+            .where(Enrollment.period_id == period.id)
+            .order_by(Student.code)
+        )
+        return self.session.scalars(query).all()
+
+    def add(self, period: Period) -> bool:
+        try:
+            with self.session.begin_nested():
+                self.session.add(period)
+        except IntegrityError:
+            return False
+        return True
+
+    def update(self, period: Period) -> None:
+        self.session.flush()
+
+    def end_overdue(self) -> None:
+        query = (
+            select(Period)
+            .join(Period.deadlines)
+            .join(Deadline.round)
+            .where(
+                Period.ended_on.is_(None),
+                Deadline.name == DeadlineName.FINAL,
+                Round.number == 2,
+                Deadline.due_at < now(),
+            )
+        )
+        for period in self.session.scalars(query):
+            period.update_end()
+
+    def has_year(self, year: str) -> bool:
+        query = select(Period.id).where(Period.year == year)
+        return self.session.scalar(select(query.exists())) or False
+
+    def is_passed(self, year: str) -> bool:
+        query = select(Enrollment.id).join(Enrollment.period).where(Period.year > year)
+        return self.session.scalar(select(query.exists())) or False
+
     def find_current(self) -> Period | None:
+        self.end_overdue()
         query = select(Period).where(Period.ended_on.is_(None)).order_by(Period.year).limit(1)
         return self.session.scalars(query).one_or_none()
 
@@ -47,6 +111,17 @@ class EnrollmentDB:
 class DeadlineDB:
     def __init__(self, session: Session) -> None:
         self.session = session
+
+    def read(self, period: Period, deadline_id: int) -> Deadline:
+        query = select(Deadline).where(Deadline.id == deadline_id, Deadline.period_id == period.id)
+        deadline = self.session.scalars(query).one_or_none()
+        if deadline is None:
+            raise Missing("Không tìm thấy lần nộp.")
+        return deadline
+
+    def read_list(self, period: Period) -> Sequence[Deadline]:
+        query = select(Deadline).where(Deadline.period_id == period.id).order_by(Deadline.id)
+        return self.session.scalars(query).all()
 
     def read_one(self, period: Period, name: DeadlineName, round_: Round | None = None) -> Deadline:
         query = select(Deadline).where(

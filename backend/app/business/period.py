@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
@@ -8,11 +9,37 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.business.base import Base
 from app.business.clock import now
-from app.business.user import Student
+from app.business.errors import Invalid, Refused
+from app.business.log import ActivityLog, Email
+from app.business.status import DeadlineName
+from app.business.user import Student, User
+from app.config import settings
 
 if TYPE_CHECKING:
     from app.business.registration import Registration
     from app.business.supervisor import Supervisor
+    from app.data.log import ActivityLogDB, EmailDB
+    from app.data.period import DeadlineDB, PeriodDB
+
+SCHEDULE = (
+    (DeadlineName.REGISTRATION, None, True),
+    (DeadlineName.OUTLINE, None, True),
+    (DeadlineName.REVISED_OUTLINE, None, False),
+    (DeadlineName.THESIS, 1, True),
+    (DeadlineName.EXTENSION, 1, False),
+    (DeadlineName.FINAL, 1, True),
+    (DeadlineName.THESIS, 2, True),
+    (DeadlineName.FINAL, 2, True),
+)
+ENDED = "Đợt khóa luận đã kết thúc nên không sửa được."
+
+
+def is_within(value: int | None, low: int, high: int) -> bool:
+    return value is not None and low <= value <= high
+
+
+def show(at: datetime) -> str:
+    return f"{at:%H:%M %d/%m/%Y}"
 
 
 class Period(Base):
@@ -29,6 +56,71 @@ class Period(Base):
     deadlines: Mapped[list[Deadline]] = relationship(
         back_populates="period", order_by="Deadline.id"
     )
+
+    @staticmethod
+    def create(start_year: int | None) -> Period:
+        if not is_within(start_year, 2000, 2100):
+            raise Invalid("Năm bắt đầu không hợp lệ.")
+        rounds = {number: Round(number=number) for number in (1, 2)}
+        return Period(
+            year=f"{start_year} – {start_year + 1}",
+            remind_days=3,
+            max_file_mb=20,
+            rounds=list(rounds.values()),
+            deadlines=[
+                Deadline(name=name, round=rounds.get(number), required=required)
+                for name, number, required in SCHEDULE
+            ],
+        )
+
+    @staticmethod
+    def search(periods: PeriodDB, ended: bool | None = None) -> Sequence[Period]:
+        return periods.read_list(ended)
+
+    @staticmethod
+    def add(periods: PeriodDB, period: Period) -> None:
+        taken = Refused("Năm học này đã có đợt khóa luận.")
+        if periods.has_year(period.year):
+            raise taken
+        if periods.is_passed(period.year):
+            raise Refused("Năm học này đã qua nên không tạo được đợt.")
+        if not periods.add(period):
+            raise taken
+
+    def set_parameters(
+        self, periods: PeriodDB, remind_days: int | None, max_file_mb: int | None
+    ) -> None:
+        self.check_open()
+        if not is_within(remind_days, 1, 30):
+            raise Invalid("Số ngày nhắc phải từ 1 đến 30.")
+        if not is_within(max_file_mb, 1, 100):
+            raise Invalid("Dung lượng tệp phải từ 1 đến 100 MB.")
+        self.remind_days, self.max_file_mb = remind_days, max_file_mb
+        periods.update(self)
+
+    def set_extension(self, periods: PeriodDB, months: int | None, until: date | None) -> None:
+        self.check_open()
+        if not is_within(months, 1, 12):
+            raise Invalid("Số tháng gia hạn phải từ 1 đến 12.")
+        if until is None:
+            raise Invalid("Hãy nhập ngày kết thúc gia hạn.")
+        self.extension_months, self.extension_until = months, until
+        periods.update(self)
+
+    def check_open(self) -> None:
+        if self.ended_on:
+            raise Refused(ENDED)
+
+    def last_deadline(self) -> Deadline:
+        return next(
+            item
+            for item in self.deadlines
+            if item.name == DeadlineName.FINAL and item.round and item.round.number == 2
+        )
+
+    def update_end(self) -> None:
+        last = self.last_deadline()
+        self.ended_on = last.due_at.date() if last.is_locked() else None
 
 
 class Round(Base):
@@ -52,8 +144,44 @@ class Deadline(Base):
     period: Mapped[Period] = relationship(back_populates="deadlines")
     round: Mapped[Round | None] = relationship()
 
+    @staticmethod
+    def search(deadlines: DeadlineDB, period: Period) -> Sequence[Deadline]:
+        return deadlines.read_list(period)
+
+    @property
+    def label(self) -> str:
+        return f"{self.name}, đợt báo cáo {self.round.number}" if self.round else self.name
+
     def is_locked(self) -> bool:
         return self.due_at is not None and now() > self.due_at
+
+    def set_due(
+        self,
+        periods: PeriodDB,
+        emails: EmailDB,
+        logs: ActivityLogDB,
+        user: User,
+        due_at: datetime | None,
+    ) -> None:
+        period, old = self.period, self.due_at
+        is_last = self is period.last_deadline()
+        if period.ended_on and (not is_last or periods.is_passed(period.year)):
+            raise Refused(ENDED)
+        if due_at is None:
+            raise Invalid("Hãy nhập hạn nộp.")
+        self.due_at = due_at
+        if is_last:
+            period.update_end()
+        periods.update(period)
+        news = f"Khoa đặt hạn cho lần nộp “{self.label}” là {show(due_at)}."
+        if old and old != due_at:
+            change = f"từ {show(old)} thành {show(due_at)}"
+            news = f"Khoa đổi hạn của lần nộp “{self.label}” {change}."
+            content = f"{self.label}, năm học {period.year}: {change}"
+            ActivityLog.write(logs, user, "Đổi hạn nộp", content)
+        for student in periods.read_students(period):
+            body = f"Chào {student.name},\n\n{news}\n\nXem các hạn nộp: {settings.site_url}"
+            Email.send(emails, student, f"Hạn nộp: {self.name}", body)
 
 
 class Enrollment(Base):
