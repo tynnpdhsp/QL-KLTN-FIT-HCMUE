@@ -116,7 +116,8 @@ backend/
   app/api/             đường dẫn API
   app/business/        lớp nghiệp vụ
   app/data/            truy cập dữ liệu
-  app/infrastructure/  lưu tệp, email, mật khẩu
+  app/infrastructure/  lưu tệp, email, mật khẩu, xuất .docx
+  app/templates/       biểu mẫu của khoa
   sample/              dữ liệu mẫu
   tests/               kiểm thử
 frontend/src/

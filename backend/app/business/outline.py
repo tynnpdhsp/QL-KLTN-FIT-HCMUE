@@ -7,18 +7,23 @@ from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.business.base import Base
-from app.business.council import OutlineCouncil
-from app.business.form import ApprovalForm
+from app.business.council import CouncilMember, OutlineCouncil
+from app.business.form import ApprovalForm, Minutes
 from app.business.period import Enrollment
-from app.business.status import Duty, Level, SupervisorRole
+from app.business.status import Conclusion, Duty, Level, SupervisorRole
 from app.business.user import User
 
 if TYPE_CHECKING:
+    from app.data.form import FormDB
     from app.data.user import UserDB
 
 
 class Outline(ApprovalForm):
     __tablename__ = "Đề cương"
+
+    CODE = "Mẫu 2.1"
+    NAME = "Đề cương"
+    TITLE = "Đề cương khóa luận tốt nghiệp"
 
     id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
     docx: Mapped[str | None] = mapped_column("tệp .docx", String(500))
@@ -36,6 +41,10 @@ class Outline(ApprovalForm):
 
     __mapper_args__ = {"polymorphic_identity": "outline"}
 
+    @property
+    def page(self) -> str:
+        return "/outline"
+
     def levels(self) -> list[Level]:
         second = [Level.SECOND_SUPERVISOR] if self.supervisors(SupervisorRole.SECOND) else []
         return [Level.MAIN_SUPERVISOR, *second, Level.DEPARTMENT, Level.DEAN]
@@ -50,6 +59,15 @@ class Outline(ApprovalForm):
     def supervisors(self, role: SupervisorRole) -> list[User]:
         return [item.lecturer for item in self.enrollment.supervisors if item.role == role]
 
+    def concerns(self, user: User) -> bool:
+        members = self.council.members if self.council else []
+        return super().concerns(user) or user in [member.lecturer for member in members]
+
+    def files(self) -> dict[str, tuple[str, str]]:
+        name = f"De_cuong_{self.enrollment.student.code}"
+        parts = {"docx": self.docx, "pdf": self.pdf}
+        return {kind: (key, name) for kind, key in parts.items() if key} | super().files()
+
 
 class PlannedTask(Base):
     __tablename__ = "Công việc dự kiến"
@@ -62,8 +80,12 @@ class PlannedTask(Base):
     outline: Mapped[Outline] = relationship(back_populates="tasks")
 
 
-class OutlineMinutes(ApprovalForm):
+class OutlineMinutes(Minutes, ApprovalForm):
     __tablename__ = "Biên bản thông qua đề cương"
+
+    CODE = "Mẫu 2.3"
+    NAME = "Biên bản thông qua đề cương"
+    TITLE = "Biên bản thông qua đề cương khóa luận tốt nghiệp"
 
     id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
     progress: Mapped[str | None] = mapped_column("tiến trình họp")
@@ -83,9 +105,24 @@ class OutlineMinutes(ApprovalForm):
     def enrollment(self) -> Enrollment:
         return self.outline.enrollment
 
+    @property
+    def page(self) -> str:
+        return f"/outline-minutes/{self.outline_id}"
+
+    def members(self) -> Sequence[CouncilMember]:
+        return self.outline.council.members if self.outline.council else []
+
+    def complete(self, forms: FormDB) -> None:
+        super().complete(forms)
+        enrollment = self.enrollment
+        if self.conclusion in (Conclusion.PASSED, Conclusion.PASSED_WITH_CHANGES):
+            enrollment.round = enrollment.period.rounds[0]
+        subject = "Kết luận của hội đồng thông qua đề cương"
+        text = f"Hội đồng kết luận: {self.conclusion}."
+        self.mail(forms, enrollment.student, subject, text, "/outline")
+
     def levels(self) -> list[Level]:
         return [Level.COUNCIL_CHAIR]
 
     def approvers(self, level: Level, users: UserDB) -> Sequence[User]:
-        members = self.outline.council.members if self.outline.council else []
-        return [member.lecturer for member in members if member.duty == Duty.CHAIR]
+        return [member.lecturer for member in self.members() if member.duty == Duty.CHAIR]

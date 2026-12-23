@@ -2,17 +2,34 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import date, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.business.base import Base, kind_of
-from app.business.status import WAITING_PREFIX, Level, RoleName
-from app.business.user import Department, User
+from app.business.clock import now
+from app.business.errors import Invalid, Refused
+from app.business.log import ActivityLog, Email
+from app.business.printing import print_guides, print_student, spell
+from app.business.status import (
+    WAITING_PREFIX,
+    ApprovalResult,
+    FormStatus,
+    Level,
+    RoleName,
+    SupervisorRole,
+    waiting,
+)
+from app.business.user import Lecturer, User
+from app.config import settings
+from app.infrastructure import documents, storage
 
 if TYPE_CHECKING:
-    from app.business.period import Enrollment
+    from app.business.period import Enrollment, Period
+    from app.business.topic import Topic
+    from app.data.form import FormDB
     from app.data.user import UserDB
 
 KINDS = {
@@ -25,6 +42,11 @@ KINDS = {
 
 class Form(Base):
     __tablename__ = "Mẫu"
+
+    CODE = ""
+    NAME = ""
+    TITLE = ""
+    TEMPLATE = ""
 
     id: Mapped[int] = mapped_column("mã mẫu", primary_key=True)
     created_on: Mapped[date] = mapped_column("ngày lập")
@@ -39,6 +61,36 @@ class Form(Base):
 
     __mapper_args__ = {"polymorphic_on": "kind", "polymorphic_identity": "form"}
 
+    @property
+    def submitted_at(self) -> datetime | None:
+        times = [item.signed_at for item in self.signatures if item.person_id == self.author_id]
+        return max(times, default=None)
+
+    def is_editable(self) -> bool:
+        return self.status in (FormStatus.DRAFT, FormStatus.REJECTED)
+
+    def check_editable(self) -> None:
+        if not self.is_editable():
+            raise Refused("Mẫu này đã được gửi.")
+
+    def sign(self, forms: FormDB, person: User, image: str | None) -> None:
+        if not image:
+            raise Invalid("Hãy ký trước khi gửi.")
+        key = storage.save_signature(image)
+        forms.add_signature(self, Signature(image=key, signed_at=now(), person=person))
+
+    def complete(self, forms: FormDB) -> None:
+        self.status = FormStatus.DONE
+        self.keep_print()
+
+    def keep_print(self) -> None:
+        if self.TEMPLATE:
+            data = documents.render(self.TEMPLATE, self.printed())
+            self.completed_file = storage.save_bytes(data, "docx")
+
+    def printed(self) -> dict[str, object]:
+        raise NotImplementedError
+
 
 class ApprovalForm(Form):
     __tablename__ = "Mẫu cần xác nhận"
@@ -52,6 +104,22 @@ class ApprovalForm(Form):
     if TYPE_CHECKING:
         enrollment: Enrollment
 
+    @staticmethod
+    def search(forms: FormDB, period: Period, viewer: User) -> Sequence[ApprovalForm]:
+        return forms.read_waiting(period, viewer)
+
+    @property
+    def label(self) -> str:
+        return f"{self.NAME} của {self.enrollment.student.name}"
+
+    @property
+    def page(self) -> str:
+        raise NotImplementedError
+
+    @property
+    def chosen_topic(self) -> Topic:
+        return self.enrollment.registration.topic
+
     @property
     def waiting_level(self) -> Level | None:
         if not self.status.startswith(WAITING_PREFIX):
@@ -63,13 +131,170 @@ class ApprovalForm(Form):
 
     def approvers(self, level: Level, users: UserDB) -> Sequence[User]:
         if level == Level.DEPARTMENT:
-            return users.read_heads(self.topic_department())
+            return users.read_heads(self.chosen_topic.department)
         if level == Level.DEAN:
             return users.read_by_role(RoleName.DEAN)
         raise NotImplementedError
 
-    def topic_department(self) -> Department:
-        return self.enrollment.registration.topic.department
+    def waits_for(self, user: User, users: UserDB) -> bool:
+        level = self.waiting_level
+        return level is not None and user in self.approvers(level, users)
+
+    def guides(self) -> dict[SupervisorRole, Lecturer]:
+        return {SupervisorRole(item.role): item.lecturer for item in self.enrollment.supervisors}
+
+    def visible_to(self, user: User) -> bool:
+        is_author = user.id == self.author_id
+        return is_author or (self.status != FormStatus.DRAFT and self.concerns(user))
+
+    def concerns(self, user: User) -> bool:
+        heads = user.has_role(RoleName.DEPARTMENT) and isinstance(user, Lecturer)
+        return (
+            user.has_role(RoleName.ADMIN, RoleName.DEAN)
+            or user in self.guides().values()
+            or (heads and user.department_id == self.chosen_topic.department_id)
+        )
+
+    def current_approvals(self) -> list[Approval]:
+        made = sorted(self.approvals, key=lambda item: item.id)
+        latest = {item.level: item for item in made}
+        if self.waiting_level:
+            count = self.levels().index(self.waiting_level)
+        elif self.status == FormStatus.REJECTED:
+            count = made[-1].level
+        else:
+            count = len(self.levels()) if self.status == FormStatus.DONE else 0
+        return [latest[number] for number in range(1, count + 1)]
+
+    def current_signatures(self) -> list[Signature]:
+        made = sorted(self.signatures, key=lambda item: item.id)
+        return made[-len(self.current_approvals()) - 1 :]
+
+    def opinions(self, *levels: Level) -> list[dict[str, str]]:
+        given = zip(
+            self.levels(), self.current_approvals(), self.current_signatures()[1:], strict=True
+        )
+        return [
+            {
+                "comment": approval.comment or "Đồng ý.",
+                "signature": signature.image,
+                "name": approval.person.name,
+            }
+            for level, approval, signature in given
+            if level in levels
+        ]
+
+    def printed(self) -> dict[str, object]:
+        signed = self.current_signatures()[0]
+        return {
+            "student": print_student(self.enrollment.student),
+            "topic": self.chosen_topic.title,
+            "guide": print_guides(self.guides().values()),
+            "signed": {"day": spell(signed.signed_at.date()), "signature": signed.image},
+            "guides": self.opinions(Level.MAIN_SUPERVISOR, Level.SECOND_SUPERVISOR),
+            "department": self.opinions(Level.DEPARTMENT),
+            "dean": self.opinions(Level.DEAN),
+        }
+
+    def files(self) -> dict[str, tuple[str, str]]:
+        if self.completed_file is None:
+            return {}
+        name = f"{Path(self.TEMPLATE).stem.capitalize()}_{self.enrollment.student.code}"
+        return {"completed": (self.completed_file, name)}
+
+    def check_content(self, forms: FormDB) -> None:
+        raise NotImplementedError
+
+    def submit(self, forms: FormDB, signature: str | None) -> None:
+        forms.lock(self)
+        self.check_editable()
+        self.check_content(forms)
+        self.sign(forms, self.author, signature)
+        ActivityLog.write(forms.logs, self.author, "Ký mẫu", f"{self.CODE}. {self.label}")
+        self.wait_for(forms, self.levels()[0])
+        forms.update(self)
+
+    def confirm(
+        self,
+        forms: FormDB,
+        person: User,
+        agree: bool,
+        comment: str | None,
+        signature: str | None,
+    ) -> None:
+        self.enrollment.period.check_open()
+        forms.lock(self)
+        level = self.waiting_level
+        if level is None or not self.waits_for(person, forms.users):
+            raise Refused("Mẫu này không còn chờ bạn xác nhận.")
+        comment = (comment or "").strip() or None
+        if not agree and comment is None:
+            raise Invalid("Hãy nhập ý kiến khi không đồng ý.")
+        self.sign(forms, person, signature)
+        approval = Approval(
+            level=self.levels().index(level) + 1,
+            result=ApprovalResult.AGREED if agree else ApprovalResult.REJECTED,
+            comment=comment,
+            at=now(),
+            person=person,
+        )
+        forms.add_approval(self, approval)
+        content = f"{self.CODE}. {self.label}. {level}: {approval.result}. {approval.opinion}"
+        ActivityLog.write(forms.logs, person, "Xác nhận mẫu", content.strip())
+        if agree:
+            self.pass_on(forms, level, person)
+        else:
+            self.send_back(forms)
+        forms.update(self)
+        self.tell_author(forms, level, approval)
+
+    def pass_on(self, forms: FormDB, level: Level, person: User) -> None:
+        following = self.levels()[self.levels().index(level) + 1 :]
+        if following:
+            self.wait_for(forms, following[0])
+        else:
+            self.complete(forms)
+
+    def send_back(self, forms: FormDB) -> None:
+        self.status = FormStatus.REJECTED
+
+    def wait_for(self, forms: FormDB, level: Level) -> None:
+        self.status = waiting(level)
+        student = self.enrollment.student
+        text = (
+            f"{self.NAME} của SV {student.name}, {student.code}, đang chờ xác nhận ở cấp {level}. "
+            f"Đề tài: {self.chosen_topic.title}."
+        )
+        for person in self.approvers(level, forms.users):
+            subject = f"Mẫu chờ xác nhận: {self.label}"
+            self.mail(forms, person, subject, text, f"/approvals/{self.id}")
+
+    def tell_author(self, forms: FormDB, level: Level, approval: Approval) -> None:
+        result = approval.result.lower()
+        steps = {FormStatus.DONE: "Mẫu đã hoàn thành.", FormStatus.REJECTED: "Bạn sửa rồi gửi lại."}
+        step = steps.get(self.status, f"Cấp tiếp theo là {self.waiting_level}.")
+        text = f"{level} {result} với {self.NAME.lower()} của bạn. {step}\n{approval.opinion}"
+        self.mail(forms, self.author, f"{self.NAME}: {level} {result}", text.strip(), self.page)
+
+    @staticmethod
+    def mail(forms: FormDB, person: User, subject: str, text: str, page: str) -> None:
+        body = f"Chào {person.name},\n\n{text}\n\nXem tại: {settings.site_url}{page}"
+        Email.send(forms.emails, person, subject, body)
+
+
+class Minutes:
+    def concerns(self, user: User) -> bool:
+        return (
+            user.has_role(RoleName.ADMIN)
+            or user in self.guides().values()
+            or user in [member.lecturer for member in self.members()]
+        )
+
+    def tell_author(self, forms: FormDB, level: Level, approval: Approval) -> None:
+        if approval.result == ApprovalResult.AGREED:
+            return
+        text = f"{level} không đồng ý với {self.label}. Bạn sửa rồi gửi lại.\n{approval.opinion}"
+        self.mail(forms, self.author, f"{self.NAME}: không được đồng ý", text, self.page)
 
 
 class Approval(Base):
@@ -84,6 +309,10 @@ class Approval(Base):
     person_id: Mapped[int] = mapped_column("mã người xác nhận", ForeignKey(User.id))
     form: Mapped[ApprovalForm] = relationship(back_populates="approvals")
     person: Mapped[User] = relationship()
+
+    @property
+    def opinion(self) -> str:
+        return f"Ý kiến: {self.comment}" if self.comment else ""
 
 
 class Signature(Base):

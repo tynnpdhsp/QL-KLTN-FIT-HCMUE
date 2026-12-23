@@ -1,8 +1,11 @@
+from base64 import b64decode
 from collections.abc import Iterable
 from pathlib import Path
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
+from docx.image.exceptions import InvalidImageStreamError, UnexpectedEndOfFileError
+from docx.image.image import Image
 from fastapi import UploadFile
 from fastapi.responses import FileResponse
 
@@ -10,6 +13,8 @@ from app.business.errors import Invalid, Missing
 from app.config import settings
 
 MB = 1024 * 1024
+MAX_SIGNATURE = 200 * 1024
+SIGNATURE_PREFIX = "data:image/png;base64,"
 MAGIC = {
     "pdf": b"%PDF-",
     "png": b"\x89PNG\r\n\x1a\n",
@@ -40,6 +45,17 @@ def is_genuine(upload: UploadFile, kind: str) -> bool:
         upload.file.seek(0)
 
 
+def is_signature(image: str) -> bool:
+    if not image.startswith(SIGNATURE_PREFIX) or len(image) > MAX_SIGNATURE * 4 // 3 + 64:
+        return False
+    try:
+        data = b64decode(image.removeprefix(SIGNATURE_PREFIX), validate=True)
+        size = Image.from_blob(data) if data.startswith(MAGIC["png"]) else None
+    except (ValueError, InvalidImageStreamError, UnexpectedEndOfFileError):
+        return False
+    return size is not None and size.px_width > 0 and size.px_height > 0
+
+
 def save(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:
     kinds = list(kinds)
     kind = extension_of(upload.filename)
@@ -50,6 +66,12 @@ def save(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:
     if len(data) > max_mb * MB:
         raise Invalid(f"Tệp lớn hơn giới hạn {max_mb} MB của đợt.")
     return save_bytes(data, kind)
+
+
+def save_signature(image: str) -> str:
+    if not is_signature(image):
+        raise Invalid("Ảnh chữ ký không hợp lệ. Hãy ký lại.")
+    return save_bytes(b64decode(image.removeprefix(SIGNATURE_PREFIX)), "png")
 
 
 def save_bytes(data: bytes, extension: str) -> str:

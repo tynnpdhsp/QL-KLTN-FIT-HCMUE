@@ -18,3 +18,14 @@ class SupervisorDB:
             .order_by(Supervisor.role)
         )
         return self.session.scalars(query).all()
+
+    def add(self, supervisor: Supervisor) -> None:
+        self.session.add(supervisor)
+        self.session.flush()
+        self.session.expire(supervisor.enrollment, ["supervisors"])
+
+    def remove_all(self, enrollment: Enrollment) -> None:
+        for supervisor in self.read_list(enrollment):
+            self.session.delete(supervisor)
+        self.session.flush()
+        self.session.expire(enrollment, ["supervisors"])

@@ -79,6 +79,7 @@ class TopicDB:
 
     def lock(self, topic: Topic) -> None:
         self.session.execute(select(Topic.id).where(Topic.id == topic.id).with_for_update())
+        self.session.refresh(topic)
 
     def has_registration(self, topic: Topic, other_than: Registration | None = None) -> bool:
         query = select(Registration.id).where(Registration.topic_id == topic.id, holds_topic())

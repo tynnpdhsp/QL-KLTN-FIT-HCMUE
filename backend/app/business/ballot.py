@@ -9,7 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.business.base import Base
 from app.business.council import CouncilMember, GradingCouncil
-from app.business.form import ApprovalForm
+from app.business.form import ApprovalForm, Minutes
 from app.business.period import Enrollment
 from app.business.status import BallotDuty, Level
 from app.business.user import User
@@ -18,8 +18,12 @@ if TYPE_CHECKING:
     from app.data.user import UserDB
 
 
-class BallotMinutes(ApprovalForm):
+class BallotMinutes(Minutes, ApprovalForm):
     __tablename__ = "Biên bản kiểm phiếu"
+
+    CODE = "Mẫu 7.1"
+    NAME = "Biên bản kiểm phiếu"
+    TITLE = "Biên bản kiểm phiếu hội đồng chấm khóa luận tốt nghiệp"
 
     id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
     issued: Mapped[int | None] = mapped_column("số phiếu đã phát")
@@ -39,14 +43,19 @@ class BallotMinutes(ApprovalForm):
     def enrollment(self) -> Enrollment:
         return self.council.thesis.enrollment
 
+    @property
+    def page(self) -> str:
+        return f"/ballots/{self.council_id}"
+
+    def members(self) -> Sequence[CouncilMember]:
+        return self.council.members
+
     def levels(self) -> list[Level]:
         return [Level.BALLOT_HEAD]
 
     def approvers(self, level: Level, users: UserDB) -> Sequence[User]:
         return [
-            member.lecturer
-            for member in self.council.members
-            if member.ballot_duty == BallotDuty.HEAD
+            member.lecturer for member in self.members() if member.ballot_duty == BallotDuty.HEAD
         ]
 
 

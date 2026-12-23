@@ -250,6 +250,8 @@ class Loader:
                 self.add(Supervisor(role=role, enrollment=form.enrollment, lecturer=person))
         else:
             form.status = FormStatus.DONE
+            self.session.expire(form, ["signatures", "approvals"])
+            form.keep_print()
         self.session.flush()
         self.session.expire(form.enrollment, ["supervisors", "registration"])
 
