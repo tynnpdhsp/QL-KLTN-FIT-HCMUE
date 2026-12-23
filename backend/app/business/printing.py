@@ -2,15 +2,17 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from app.business.status import Duty
+from app.business.status import BallotDuty, Duty
 from app.business.user import Lecturer, Student
 
 if TYPE_CHECKING:
-    from app.business.council import Council
+    from app.business.council import Council, GradingCouncil
 
 BLANK = "……"
+DIGITS = ("không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười")
 
 
 def together(values: Iterable[str | None]) -> str:
@@ -58,3 +60,30 @@ def print_meeting(council: Council) -> dict[str, str]:
         "secretary": names(Duty.SECRETARY),
         "members": names(Duty.MEMBER),
     }
+
+
+def print_committee(council: GradingCouncil) -> dict[str, str]:
+    def names(duty: BallotDuty) -> str:
+        return together(person.name for person in council.committee(duty))
+
+    return {
+        "at": print_time(council.meets_at),
+        "place": council.place or "",
+        "head": names(BallotDuty.HEAD),
+        "secretary": names(BallotDuty.SECRETARY),
+    }
+
+
+def show_score(score: Decimal) -> str:
+    return f"{score:.1f}".replace(".", ",")
+
+
+def spell_score(score: Decimal) -> str:
+    whole, tenth = divmod(int(score * 10), 10)
+    return f"{DIGITS[whole]} phẩy {DIGITS[tenth]}" if tenth else DIGITS[whole]
+
+
+def print_score(score: Decimal | None) -> dict[str, str]:
+    if score is None:
+        return {"score": "–", "words": "Không hợp lệ"}
+    return {"score": show_score(score), "words": spell_score(score)}

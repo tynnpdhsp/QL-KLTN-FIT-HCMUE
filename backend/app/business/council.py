@@ -1,14 +1,21 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.business.base import Base, kind_of
+from app.business.errors import Forbidden
 from app.business.period import Period
+from app.business.status import BallotDuty
 from app.business.thesis import Thesis
-from app.business.user import Lecturer
+from app.business.user import Lecturer, User
+
+if TYPE_CHECKING:
+    from app.data.council import CouncilDB
 
 KINDS = {"Hội đồng thông qua đề cương": "outline", "Hội đồng chấm": "grading"}
 
@@ -45,6 +52,17 @@ class GradingCouncil(Council):
     thesis: Mapped[Thesis] = relationship()
 
     __mapper_args__ = {"polymorphic_identity": "grading"}
+
+    @staticmethod
+    def search(councils: CouncilDB, period: Period, viewer: User) -> Sequence[GradingCouncil]:
+        return councils.read_list(period, viewer)
+
+    def committee(self, duty: BallotDuty) -> list[Lecturer]:
+        return [item.lecturer for item in self.members if item.ballot_duty == duty]
+
+    def check_secretary(self, user: User) -> None:
+        if user not in self.committee(BallotDuty.SECRETARY):
+            raise Forbidden
 
 
 class CouncilMember(Base):

@@ -1,11 +1,10 @@
-from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, UploadFile
 from pydantic import BaseModel, StringConstraints
 
 from app.api.deps import SessionDep, require
-from app.api.forms import FormOut, show_form
+from app.api.forms import AssignedOut, FormOut, show_form
 from app.api.registrations import EnrollmentDep, SignatureIn, StudentDep
 from app.business.outline import Outline, OutlineMinutes, PlannedTask
 from app.business.status import Conclusion, RoleName
@@ -37,15 +36,6 @@ class MinutesIn(BaseModel):
     content_opinion: str = ""
     conclusion: Conclusion | None = None
     allow_resubmit: bool | None = None
-
-
-class AssignedOut(BaseModel):
-    id: int
-    student: str
-    topic: str
-    meets_at: datetime | None
-    place: str | None
-    minutes: str | None
 
 
 def read_assigned_outline(outline_id: int, user: LecturerDep, session: SessionDep) -> Outline:

@@ -9,6 +9,8 @@ from sqlalchemy import inspect
 
 from app.api.deps import SessionDep, UserDep, require
 from app.api.schemas import Out
+from app.business.ballot import BallotMinutes
+from app.business.council import CouncilMember
 from app.business.errors import Forbidden, Missing
 from app.business.form import ApprovalForm
 from app.business.outline import Outline, OutlineMinutes
@@ -38,6 +40,15 @@ class WaitingOut(BaseModel):
     topic: str
     submitted_at: datetime | None
     level: str
+
+
+class AssignedOut(BaseModel):
+    id: int
+    student: str
+    topic: str
+    meets_at: datetime | None
+    place: str | None
+    minutes: str | None
 
 
 class StudentOut(BaseModel):
@@ -187,6 +198,33 @@ def show_minutes(form: OutlineMinutes) -> dict[str, object]:
     }
 
 
+def show_ballots(form: BallotMinutes) -> dict[str, object]:
+    council, given = form.council, {item.member_id: item for item in form.ballots}
+
+    def show_ballot(member: CouncilMember) -> dict[str, object]:
+        ballot = given.get(member.id)
+        return {
+            "member_id": member.id,
+            "name": member.lecturer.name,
+            "duty": member.duty,
+            "ballot_duty": member.ballot_duty,
+            "score": float(ballot.score) if ballot and ballot.score is not None else None,
+            "valid": ballot is None or ballot.valid,
+        }
+
+    return {
+        "thesis_id": council.thesis_id,
+        "meets_at": council.meets_at,
+        "place": council.place,
+        "issued": form.issued,
+        "unused": form.unused,
+        "ballots": [show_ballot(member) for member in form.members()],
+        "valid_count": form.valid_count or 0,
+        "invalid_count": form.invalid_count or 0,
+        "average": float(form.average) if form.average is not None else None,
+    }
+
+
 def show_content(form: ApprovalForm, forms: FormDB) -> dict[str, object]:
     if isinstance(form, Registration):
         return {
@@ -195,7 +233,9 @@ def show_content(form: ApprovalForm, forms: FormDB) -> dict[str, object]:
         }
     if isinstance(form, Outline):
         return show_outline(form, forms)
-    return show_minutes(form) if isinstance(form, OutlineMinutes) else {}
+    if isinstance(form, OutlineMinutes):
+        return show_minutes(form)
+    return show_ballots(form) if isinstance(form, BallotMinutes) else {}
 
 
 def show_form(form: ApprovalForm, user: User, forms: FormDB) -> FormOut:

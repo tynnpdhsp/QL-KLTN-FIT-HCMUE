@@ -4,7 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.business.council import CouncilMember, OutlineCouncil
+from app.business.ballot import BallotMinutes
+from app.business.council import CouncilMember, GradingCouncil, OutlineCouncil
 from app.business.errors import Missing
 from app.business.form import Approval, ApprovalForm, Form, Signature
 from app.business.outline import Outline, OutlineMinutes
@@ -74,6 +75,10 @@ class FormDB:
             .order_by(OutlineMinutes.id.desc())
             .limit(1)
         )
+        return self.session.scalars(query).one_or_none()
+
+    def find_ballot_minutes(self, council: GradingCouncil) -> BallotMinutes | None:
+        query = select(BallotMinutes).where(BallotMinutes.council_id == council.id)
         return self.session.scalars(query).one_or_none()
 
     def lock(self, form: Form) -> None:
