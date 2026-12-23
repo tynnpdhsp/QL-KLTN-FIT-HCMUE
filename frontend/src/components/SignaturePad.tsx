@@ -1,13 +1,49 @@
 import { Eraser } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
+import { useField } from "./Field";
 
 const HEIGHT = 170;
 const INK = "#11265c";
+const MARGIN = 8;
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+function widen(box: Box | null, { x, y }: Point): Box {
+  return {
+    left: Math.min(box?.left ?? x, x),
+    top: Math.min(box?.top ?? y, y),
+    right: Math.max(box?.right ?? x, x),
+    bottom: Math.max(box?.bottom ?? y, y),
+  };
+}
+
+function crop(canvas: HTMLCanvasElement, box: Box, ratio: number): string {
+  const left = Math.max(0, Math.floor((box.left - MARGIN) * ratio));
+  const top = Math.max(0, Math.floor((box.top - MARGIN) * ratio));
+  const copy = document.createElement("canvas");
+  copy.width = Math.min(canvas.width, Math.ceil((box.right + MARGIN) * ratio)) - left;
+  copy.height = Math.min(canvas.height, Math.ceil((box.bottom + MARGIN) * ratio)) - top;
+  copy.getContext("2d")?.drawImage(canvas, -left, -top);
+  return copy.toDataURL("image/png");
+}
 
 export function SignaturePad({ onChange }: { onChange: (image: string | null) => void }) {
+  const field = useField();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const last = useRef<{ x: number; y: number } | null>(null);
+  const last = useRef<Point | null>(null);
+  const box = useRef<Box | null>(null);
+  const ratio = useRef(1);
   const [signed, setSigned] = useState(false);
 
   useEffect(() => {
@@ -16,19 +52,21 @@ export function SignaturePad({ onChange }: { onChange: (image: string | null) =>
     if (!element || !pen) {
       return;
     }
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    element.width = element.clientWidth * ratio;
-    element.height = HEIGHT * ratio;
-    pen.scale(ratio, ratio);
+    ratio.current = Math.min(window.devicePixelRatio || 1, 2);
+    element.width = element.clientWidth * ratio.current;
+    element.height = HEIGHT * ratio.current;
+    pen.scale(ratio.current, ratio.current);
     pen.lineWidth = 2.6;
     pen.lineCap = "round";
     pen.lineJoin = "round";
     pen.strokeStyle = INK;
   }, []);
 
-  function place(event: PointerEvent<HTMLCanvasElement>) {
-    const box = event.currentTarget.getBoundingClientRect();
-    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  function place(event: PointerEvent<HTMLCanvasElement>): Point {
+    const element = event.currentTarget;
+    const edge = element.getBoundingClientRect();
+    const stretch = element.width / ratio.current / edge.width;
+    return { x: (event.clientX - edge.left) * stretch, y: event.clientY - edge.top };
   }
 
   function start(event: PointerEvent<HTMLCanvasElement>) {
@@ -46,13 +84,14 @@ export function SignaturePad({ onChange }: { onChange: (image: string | null) =>
     pen.moveTo(last.current.x, last.current.y);
     pen.lineTo(next.x, next.y);
     pen.stroke();
+    box.current = widen(widen(box.current, last.current), next);
     last.current = next;
     setSigned(true);
   }
 
   function stop() {
-    if (last.current && signed) {
-      onChange(canvas.current?.toDataURL("image/png") ?? null);
+    if (last.current && box.current && canvas.current) {
+      onChange(crop(canvas.current, box.current, ratio.current));
     }
     last.current = null;
   }
@@ -60,12 +99,13 @@ export function SignaturePad({ onChange }: { onChange: (image: string | null) =>
   function clear() {
     const element = canvas.current;
     element?.getContext("2d")?.clearRect(0, 0, element.width, element.height);
+    box.current = null;
     setSigned(false);
     onChange(null);
   }
 
   return (
-    <div className="relative rounded-control border border-line bg-white">
+    <div className={`relative rounded-control border bg-white ${field["aria-invalid"] ? "border-danger" : "border-line"}`}>
       <canvas
         ref={canvas}
         aria-label="Ô ký"
