@@ -72,7 +72,6 @@ export function FormSheet({ form, topicExtra, hideFiles, children }: SheetProps)
           />
         </Section>
       ))}
-      {children}
       {!hideFiles && form.files.length > 0 && (
         <Section title="Tệp">
           <FactStrip
@@ -83,6 +82,7 @@ export function FormSheet({ form, topicExtra, hideFiles, children }: SheetProps)
           />
         </Section>
       )}
+      {children}
     </Panel>
   );
 }

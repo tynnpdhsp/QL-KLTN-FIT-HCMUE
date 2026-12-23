@@ -5,19 +5,17 @@ import { Button } from "../components/Button";
 import { confirm, toast } from "../components/feedback";
 import { Field } from "../components/Field";
 import { FileInput, FileLink } from "../components/files";
+import { FormAside } from "../components/forms/FormAside";
+import { FormNotices } from "../components/forms/FormNotices";
 import { FormSheet, Section } from "../components/forms/FormSheet";
 import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
 import { SignaturePad } from "../components/SignaturePad";
-import { Steps } from "../components/Steps";
 import { Strip } from "../components/Strip";
-import { StatusTag } from "../components/Tag";
 import { useLoad } from "../hooks/useLoad";
 import { filePath, isEditable, type RegistrationForm } from "../model/form";
-import { deadlineStatus } from "../model/status";
 import { get, post, put, upload } from "../services/api";
-import { dateTime, daysLeft } from "../utils/format";
 
 interface Opened {
   form: RegistrationForm | null;
@@ -40,22 +38,6 @@ async function open(topicId: number | null): Promise<Opened> {
   } catch (reason) {
     return { form, failure: (reason as Error).message };
   }
-}
-
-function Notices({ form }: { form: RegistrationForm }) {
-  const rejected = form.levels.find((level) => level.state === "rejected");
-  const late = isEditable(form) && form.content.deadline.locked;
-  return (
-    <>
-      {rejected && (
-        <Strip tone="error">
-          {rejected.name} không đồng ý: <span className="whitespace-pre-line">{rejected.comment}</span>
-        </Strip>
-      )}
-      {late && <Strip tone="warn">Đã qua hạn đăng ký đề tài.</Strip>}
-      {form.status === "Hoàn thành" && <Strip tone="ok">Phiếu đăng ký đã được BCN Khoa đồng ý.</Strip>}
-    </>
-  );
 }
 
 interface SendProps {
@@ -144,23 +126,7 @@ function Sheet({ form, onChange }: SendProps) {
       <FormSheet form={form} topicExtra={open && <Button to="/topics">Đổi đề tài</Button>} hideFiles={open}>
         {open && <SendSection key={form.status} form={form} onChange={onChange} />}
       </FormSheet>
-      <div className="space-y-5">
-        <Panel title="Các cấp xác nhận" extra={<StatusTag status={form.status} />}>
-          <Steps steps={form.levels} />
-        </Panel>
-        {isEditable(form) && (
-          <Panel title="Hạn đăng ký" extra={<StatusTag status={deadlineStatus(deadline)} />}>
-            {deadline.due_at ? (
-              <p className="tabular-nums">
-                {dateTime(deadline.due_at)}
-                <span className="block text-[15px] text-soft">{daysLeft(deadline.due_at)}</span>
-              </p>
-            ) : (
-              <p className="text-soft">Khoa chưa đặt hạn đăng ký.</p>
-            )}
-          </Panel>
-        )}
-      </div>
+      <FormAside form={form} deadline={deadline} deadlineTitle="Hạn đăng ký" />
     </div>
   );
 }
@@ -224,7 +190,13 @@ export function Registration() {
       <div className="mb-5 space-y-3 empty:hidden">
         {failure && <Strip tone="error">{failure}</Strip>}
         {notice && <Strip>{notice}</Strip>}
-        {form && <Notices form={form} />}
+        {form && (
+          <FormNotices
+            form={form}
+            late={isEditable(form) && form.content.deadline.locked && "Đã qua hạn đăng ký đề tài."}
+            done="Phiếu đăng ký đã được BCN Khoa đồng ý."
+          />
+        )}
       </div>
       {form ? (
         <Sheet form={form} onChange={setChanged} />

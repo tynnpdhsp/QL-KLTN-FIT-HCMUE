@@ -23,7 +23,7 @@ interface TextAreaProps extends Native<TextareaHTMLAttributes<HTMLTextAreaElemen
 
 export function TextArea({ value, onChange, rows = 4, ...rest }: TextAreaProps) {
   return (
-    <textarea {...useField()} {...rest} rows={rows} className="control block resize-y" value={value} onChange={(event) => onChange(event.target.value)} />
+    <textarea {...useField()} {...rest} rows={rows} className={`control block resize-y ${rows === 1 ? "field-sizing-content" : ""}`} value={value} onChange={(event) => onChange(event.target.value)} />
   );
 }
 

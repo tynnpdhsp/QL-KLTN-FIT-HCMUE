@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../components/Button";
+import { Choices } from "../components/Choices";
 import { Field } from "../components/Field";
 import { FactStrip } from "../components/FactStrip";
 import { confirm, toast } from "../components/feedback";
@@ -99,6 +100,17 @@ export default function Showcase() {
                   <TextArea value={text} onChange={setText} />
                 </Field>
               </div>
+              <Field label="Kết luận">
+                <Choices
+                  label="Kết luận"
+                  options={[
+                    { value: 1, label: "Thông qua đề cương" },
+                    { value: 2, label: "Không thông qua đề cương" },
+                  ]}
+                  value={department}
+                  onChange={setDepartment}
+                />
+              </Field>
               <div className="sm:col-span-2">
                 <Field label="Tệp .pdf" hint="Tối đa 20 MB.">
                   <FileInput accept=".pdf" file={file} onChange={setFile} />

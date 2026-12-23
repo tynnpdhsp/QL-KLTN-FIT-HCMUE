@@ -24,7 +24,7 @@ export interface WaitingForm {
 }
 
 export interface FormDetail<Content = unknown> {
-  id: number;
+  id: number | null;
   kind: FormKind;
   code: string;
   title: string;
