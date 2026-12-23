@@ -31,16 +31,13 @@ class FormDB:
         return form
 
     def read_waiting(self, period: Period, viewer: User) -> list[ApprovalForm]:
-        query = (
-            select(ApprovalForm)
-            .where(ApprovalForm.status.startswith(WAITING_PREFIX))
-            .order_by(ApprovalForm.id)
-        )
-        return [
+        query = select(ApprovalForm).where(ApprovalForm.status.startswith(WAITING_PREFIX))
+        forms = [
             form
             for form in self.session.scalars(query)
             if form.enrollment.period_id == period.id and form.waits_for(viewer, self.users)
         ]
+        return sorted(forms, key=lambda form: form.submitted_at)
 
     def lock(self, form: Form) -> None:
         self.session.execute(select(Form.id).where(Form.id == form.id).with_for_update())

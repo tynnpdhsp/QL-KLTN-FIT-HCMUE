@@ -44,6 +44,15 @@ def test_each_person_sees_only_what_waits_for_them(client_as, session):
     assert form.id not in [item["id"] for item in waiting_of(client_as("gv02"))]
 
 
+def test_longest_waiting_form_comes_first(client_as, session, sample_file, ink):
+    resent, student = form_of(session, "sv03"), client_as("sv03")
+    attach(student, sample_file("bang_diem.pdf"))
+    student.post(f"{MINE}/submit", json={"signature": ink})
+    waiting = [item["id"] for item in waiting_of(client_as("gv01"))]
+    assert waiting == [form_of(session, "sv04").id, resent.id]
+    assert resent.id < waiting[0]
+
+
 def test_registration_passes_every_level_and_is_printed(client_as, session, ink):
     form = form_of(session, "sv05")
     before = len(session.scalars(select(Approval).where(Approval.form_id == form.id)).all())
