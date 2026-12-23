@@ -90,6 +90,12 @@ class RoundDB:
     def __init__(self, session: Session) -> None:
         self.session = session
 
+    def read(self, round_id: int) -> Round:
+        round_ = self.session.get(Round, round_id)
+        if round_ is None:
+            raise Missing("Không tìm thấy đợt báo cáo.")
+        return round_
+
 
 class EnrollmentDB:
     def __init__(self, session: Session) -> None:

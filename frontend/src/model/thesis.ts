@@ -8,6 +8,7 @@ export interface Scan {
 export interface MyThesis {
   id: number;
   submitted_at: string;
+  has_council: boolean;
   scan: Scan | null;
 }
 
@@ -19,10 +20,17 @@ export interface ThesisState {
   earlier: MyThesis[];
 }
 
-export interface ThesisRow {
-  id: number;
+export interface ThesisRow extends MyThesis {
   student: { code: string; name: string };
   topic: string;
-  submitted_at: string;
-  scan: Scan | null;
+}
+
+export const MAX_DUPLICATE = 20;
+
+export function scanStatus(thesis: MyThesis): ScanStatus {
+  return thesis.scan?.result ?? "Chưa quét";
+}
+
+export function filePath(thesis: MyThesis, kind: "docx" | "pdf" | "scan"): string {
+  return `theses/${thesis.id}/files/${kind}`;
 }
