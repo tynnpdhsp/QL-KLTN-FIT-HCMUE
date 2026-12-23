@@ -107,8 +107,11 @@ class Period(Base):
         self.extension_months, self.extension_until = months, until
         periods.update(self)
 
+    def is_ended(self) -> bool:
+        return self.ended_on is not None or self.last_deadline().is_overdue()
+
     def check_open(self) -> None:
-        if self.ended_on:
+        if self.is_ended():
             raise Refused(ENDED)
 
     def last_deadline(self) -> Deadline:
@@ -120,7 +123,7 @@ class Period(Base):
 
     def update_end(self) -> None:
         last = self.last_deadline()
-        self.ended_on = last.due_at.date() if last.is_locked() else None
+        self.ended_on = last.due_at.date() if last.is_overdue() else None
 
 
 class Round(Base):
@@ -152,8 +155,11 @@ class Deadline(Base):
     def label(self) -> str:
         return f"{self.name}, đợt báo cáo {self.round.number}" if self.round else self.name
 
-    def is_locked(self) -> bool:
+    def is_overdue(self) -> bool:
         return self.due_at is not None and now() > self.due_at
+
+    def is_locked(self) -> bool:
+        return self.is_overdue() or self.period.is_ended()
 
     def set_due(
         self,

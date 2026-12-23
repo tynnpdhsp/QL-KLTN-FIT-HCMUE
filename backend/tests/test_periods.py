@@ -221,6 +221,16 @@ def test_moving_the_last_deadline_ends_and_reopens_the_period(admin, session, at
     assert PeriodDB(session).current().year == "2026 – 2027"
 
 
+def test_every_deadline_is_locked_while_the_period_is_ended(admin, at):
+    at("2027-01-10T08:00")
+    before = [item["locked"] for item in deadlines_of(admin, "2026 – 2027")]
+    assert False in before
+    set_due(admin, "2026 – 2027", 7, "2027-01-08T23:59")
+    assert all(item["locked"] for item in deadlines_of(admin, "2026 – 2027"))
+    set_due(admin, "2026 – 2027", 7, "2027-06-30T23:59")
+    assert [item["locked"] for item in deadlines_of(admin, "2026 – 2027")] == before
+
+
 def test_period_with_a_later_one_in_use_cannot_reopen(admin, session):
     refused(set_due(admin, "2025 – 2026", 7, "2027-12-31T23:59"), 409, ENDED)
     assert period_of(admin, "2025 – 2026")["ended_on"] == "2026-08-31"

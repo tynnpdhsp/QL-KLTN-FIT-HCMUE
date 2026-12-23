@@ -225,7 +225,6 @@ export function PeriodDetail() {
   const period = loaded.data;
   const ended = Boolean(period?.ended_on);
   const error = loaded.error ?? deadlines.error;
-  const rows = (deadlines.data ?? []).map((row) => ({ ...row, locked: row.locked || ended }));
 
   function reload() {
     loaded.reload();
@@ -254,7 +253,7 @@ export function PeriodDetail() {
           <div className={ended ? "[&_tbody_tr:not(:last-child)]:pointer-events-none" : ""}>
             <Table
               columns={COLUMNS}
-              rows={rows}
+              rows={deadlines.data ?? []}
               loading={deadlines.loading}
               empty="Đợt này chưa có lần nộp nào"
               onOpen={(row) => (!ended || endsPeriod(row)) && setOpened(row)}
