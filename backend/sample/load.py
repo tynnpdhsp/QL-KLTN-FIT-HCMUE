@@ -60,6 +60,7 @@ OLD_DATES = (
     date(2026, 7, 15),
     date(2026, 8, 31),
 )
+DAYS_AGO = {3: 2, 4: 3, 5: 4, 6: 5, 7: 4, 8: 9, 9: 8, 10: 20, 11: 19}
 TASKS = (
     ("1 – 2", "Khảo sát hiện trạng, thu thập tài liệu", None),
     ("3 – 5", "Phân tích yêu cầu và thiết kế", None),
@@ -82,7 +83,8 @@ class Loader:
         self.session = session
         self.users: dict[str, User] = {}
         self.files: dict[str, str] = {}
-        self.clock = now() - timedelta(days=60)
+        self.today = now()
+        self.clock = self.today
         self.password = hash_password(people.PASSWORD)
 
     def add[T](self, item: T) -> T:
@@ -96,6 +98,14 @@ class Loader:
             day = self.clock.date() + timedelta(days=self.clock.hour >= 17)
             self.clock = datetime.combine(day, time(8, self.clock.minute))
         return self.clock
+
+    def meet(self, day: date) -> datetime:
+        at = datetime.combine(day, time(8))
+        self.clock = at + timedelta(minutes=self.clock.minute)
+        return at
+
+    def days_ago(self, days: int) -> date:
+        return self.today.date() - timedelta(days=days)
 
     def file(self, name: str) -> str:
         if name not in self.files:
@@ -402,17 +412,12 @@ class Loader:
                 next(item for item in enrollment.supervisors if item.role == "GVHD phụ").paid = True
             if index in councils:
                 thesis = self.thesis(enrollment, 8 + index)
-                council = self.grading_council(
-                    thesis, self.tick(), councils[index], councils[index][2]
-                )
+                at = self.meet(self.clock.date() + timedelta(days=1))
+                council = self.grading_council(thesis, at, councils[index], councils[index][2])
                 self.agree(self.ballots(council, "8.0", "8.5", "9.0"))
 
     def load_current_period(self) -> None:
-        today = now()
-        self.clock = today - timedelta(days=60)
-        period = self.period(
-            "2026 – 2027", [(today + timedelta(days=n)).date() for n in DAYS_AHEAD], None
-        )
+        period = self.period("2026 – 2027", [self.days_ago(-n) for n in DAYS_AHEAD], None)
         free = {
             name: self.topic(period, name, title, text)
             for name, (title, text) in topics.FREE.items()
@@ -422,17 +427,18 @@ class Loader:
         title, text, comment = topics.REJECTED
         self.topic(period, "gv01", title, text, TopicStatus.REJECTED, comment=comment)
         self.topic(period, "gv02", *topics.PROPOSED, student=self.users["sv02"])
-        meeting = datetime(today.year, today.month, today.day, 8, 0)
-        coming = self.outline_council(period, meeting, "bm02", "gv03", "gv06")
-        done = self.outline_council(period, meeting - timedelta(days=20), "bm01", "gv05", "gv04")
+        latest = self.outline_council(period, self.meet(self.days_ago(1)), "bm02", "gv03", "gv06")
+        done = self.outline_council(period, self.meet(self.days_ago(25)), "bm01", "gv05", "gv04")
 
         for index in range(1, 19):
             round_number = 2 if index == 18 else 1 if index > 11 else None
             enrollment = self.enroll(f"sv{index:02}", period, round_number)
+            started = timedelta(days=DAYS_AGO.get(index, 45), minutes=7 * index)
+            self.clock = self.today - started
             if index == 3:
                 self.register(enrollment, free["gv01"], draft=True)
             if index > 3:
-                self.load_student(index, enrollment, coming if index < 12 else done)
+                self.load_student(index, enrollment, latest if index < 12 else done)
 
     def load_student(self, index: int, enrollment: Enrollment, council: OutlineCouncil) -> None:
         lecturer, title = topics.CHOSEN[index]
@@ -449,9 +455,11 @@ class Loader:
         self.agree(outline, Level.MAIN_SUPERVISOR if index == 9 else None)
         if index < 11:
             return
+        self.meet(council.meets_at.date())
         self.agree(self.minutes(outline), Level.COUNCIL_CHAIR if index == 11 else None)
         if index not in (13, 14, 15, 16, 17):
             return
+        self.meet(self.days_ago(28 - index))
         thesis = self.thesis(enrollment, {14: 35, 15: 12, 16: 9, 17: 6}.get(index))
         if index < 15:
             return
@@ -460,7 +468,8 @@ class Loader:
             16: (("bm02", "gv03", "gv06"), "gv06"),
             17: (("bm01", "gv03", "gv04"), "bm01"),
         }[index]
-        grading = self.grading_council(thesis, self.tick(), accounts, head)
+        at = self.meet(self.days_ago(21 - index))
+        grading = self.grading_council(thesis, at, accounts, head)
         if index > 15:
             ballots = self.ballots(grading, "8.0", "8.5", "9.0")
             self.agree(ballots, Level.BALLOT_HEAD if index == 16 else None)
