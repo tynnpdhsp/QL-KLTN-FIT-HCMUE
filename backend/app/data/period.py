@@ -2,12 +2,16 @@ from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.business.clock import now
+from app.business.council import CouncilMember, GradingCouncil
 from app.business.errors import Missing, Refused
 from app.business.period import Deadline, Enrollment, Period, Round
+from app.business.remuneration import Remuneration
 from app.business.status import DeadlineName
+from app.business.supervisor import Supervisor
+from app.business.thesis import Thesis
 from app.business.user import Student, User
 
 
@@ -91,10 +95,36 @@ class RoundDB:
         self.session = session
 
     def read(self, round_id: int) -> Round:
+        PeriodDB(self.session).end_overdue()
         round_ = self.session.get(Round, round_id)
         if round_ is None:
             raise Missing("Không tìm thấy đợt báo cáo.")
         return round_
+
+    def read_remuneration(self, round_: Round) -> list[Remuneration]:
+        return Remuneration.tally(round_, self.read_working(round_), self.read_graders(round_))
+
+    def read_working(self, round_: Round) -> Sequence[Enrollment]:
+        deadline = DeadlineDB(self.session).read_one(round_.period, DeadlineName.THESIS, round_)
+        query = (
+            select(Enrollment)
+            .where(Enrollment.round_id == round_.id, Enrollment.supervisors.any())
+            .options(selectinload(Enrollment.supervisors).selectinload(Supervisor.lecturer))
+        )
+        if deadline.is_locked():
+            submitted = select(Thesis.enrollment_id).where(Thesis.round_id == round_.id)
+            query = query.where(Enrollment.id.in_(submitted))
+        return self.session.scalars(query).all()
+
+    def read_graders(self, round_: Round) -> Sequence[CouncilMember]:
+        query = (
+            select(CouncilMember)
+            .join(GradingCouncil, GradingCouncil.id == CouncilMember.council_id)
+            .join(Thesis, Thesis.id == GradingCouncil.thesis_id)
+            .where(Thesis.round_id == round_.id)
+            .options(selectinload(CouncilMember.lecturer))
+        )
+        return self.session.scalars(query).all()
 
 
 class EnrollmentDB:
