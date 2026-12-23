@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { toast } from "../components/feedback";
 import type { Me } from "../model/user";
 import { ApiError, get, onExpired, post } from "../services/api";
@@ -12,10 +13,15 @@ interface Session {
 
 const SessionContext = createContext<Session | null>(null);
 
+function isSame(current: Me | undefined, next: Me): boolean {
+  return JSON.stringify(current) === JSON.stringify(next);
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>();
   const [error, setError] = useState<string>();
   const signedIn = useRef(false);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     signedIn.current = Boolean(me);
@@ -23,9 +29,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     get<Me>("auth/me")
-      .then(setMe)
-      .catch((reason: ApiError) => (reason.status === 401 ? setMe(null) : setError(reason.message)));
-  }, []);
+      .then((next) => setMe((current) => (current === null || isSame(current, next) ? current : next)))
+      .catch((reason: ApiError) => {
+        if (reason.status === 401) {
+          setMe(null);
+        } else if (!signedIn.current) {
+          setError(reason.message);
+        }
+      });
+  }, [pathname]);
 
   useEffect(
     () =>
