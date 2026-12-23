@@ -175,12 +175,14 @@ class Deadline(Base):
             raise Refused(ENDED)
         if due_at is None:
             raise Invalid("Hãy nhập hạn nộp.")
+        if due_at == old:
+            return
         self.due_at = due_at
         if is_last:
             period.update_end()
         periods.update(period)
         news = f"Khoa đặt hạn cho lần nộp “{self.label}” là {show(due_at)}."
-        if old and old != due_at:
+        if old:
             change = f"từ {show(old)} thành {show(due_at)}"
             news = f"Khoa đổi hạn của lần nộp “{self.label}” {change}."
             content = f"{self.label}, năm học {period.year}: {change}"

@@ -176,6 +176,14 @@ def test_changing_a_deadline_emails_every_student_and_is_logged(admin, session):
     assert log.content == f"Nộp khóa luận, đợt báo cáo 1, năm học 2026 – 2027: {change}"
 
 
+def test_saving_the_same_deadline_sends_nothing(admin, session):
+    due_at = deadlines_of(admin, "2026 – 2027")[1]["due_at"]
+    reply = set_due(admin, "2026 – 2027", 1, due_at)
+    assert (reply.status_code, reply.json()["due_at"]) == (200, due_at)
+    assert session.scalars(select(Email)).all() == []
+    assert session.scalars(select(ActivityLog)).all() == []
+
+
 def test_first_deadline_is_not_logged(admin, session):
     admin.post("/api/periods", json={"start_year": 2027})
     assert set_due(admin, "2027 – 2028", 0, "2027-10-15T23:59").status_code == 200
