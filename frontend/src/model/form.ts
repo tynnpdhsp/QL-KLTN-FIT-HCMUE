@@ -14,6 +14,15 @@ export interface FormFile {
   name: string;
 }
 
+export interface WaitingForm {
+  id: number;
+  name: string;
+  student: string;
+  topic: string;
+  submitted_at: string | null;
+  level: string;
+}
+
 export interface FormDetail<Content = unknown> {
   id: number;
   kind: FormKind;
@@ -21,6 +30,7 @@ export interface FormDetail<Content = unknown> {
   title: string;
   status: string;
   created_on: string;
+  submitted_at: string | null;
   student: {
     name: string;
     code: string;
@@ -44,4 +54,17 @@ export interface FormDetail<Content = unknown> {
   files: FormFile[];
   content: Content;
   can_approve: boolean;
+}
+
+export type RegistrationForm = FormDetail<{
+  transcript: boolean;
+  deadline: { due_at: string | null; locked: boolean };
+}>;
+
+export function isEditable(form: FormDetail): boolean {
+  return form.status === "Nháp" || form.status === "Không đồng ý";
+}
+
+export function filePath(form: FormDetail, file: FormFile): string {
+  return `forms/${form.id}/files/${file.key}`;
 }

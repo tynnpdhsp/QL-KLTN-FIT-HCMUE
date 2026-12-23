@@ -27,7 +27,7 @@ export function Steps({ steps }: { steps: LevelInfo[] }) {
               {step.person ? `${LOOKS[step.state].text}, ${step.person}` : LOOKS[step.state].text}
             </p>
             {step.at && <p className="text-[15px] text-soft">{dateTime(step.at)}</p>}
-            {step.comment && <p className="mt-1.5 rounded-control bg-page px-3 py-2">{step.comment}</p>}
+            {step.comment && <p className="mt-1.5 rounded-control bg-page px-3 py-2 whitespace-pre-line">{step.comment}</p>}
           </div>
         </li>
       ))}
