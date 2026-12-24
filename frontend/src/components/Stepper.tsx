@@ -6,7 +6,7 @@ import { StatusTag } from "./Tag";
 const MARKS: Record<Step["state"], string> = {
   done: "bg-primary text-white",
   current: "bg-white text-primary ring-2 ring-primary",
-  next: "bg-[#e2e8f0] text-[#334155]",
+  next: "bg-[#e6ece8] text-soft",
 };
 
 export function Stepper({ steps }: { steps: Step[] }) {

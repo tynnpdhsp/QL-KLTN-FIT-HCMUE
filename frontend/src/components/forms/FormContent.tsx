@@ -18,7 +18,7 @@ function Plan({ form }: { form: OutlineForm }) {
   const { weeks, tasks } = form.content;
   return (
     <Section title="Kế hoạch thực hiện" extra={weeks && <span className="text-soft">{weeks} tuần</span>}>
-      <div className="-mx-4 -mb-5 border-t border-line-soft sm:-mx-6">
+      <div className="-mx-4 -mb-5 border-t border-line-soft sm:-mx-6 sm:[--edge:24px]">
         <Table columns={COLUMNS} rows={tasks} rowKey={(row) => tasks.indexOf(row)} empty="Chưa có công việc nào" />
       </div>
     </Section>

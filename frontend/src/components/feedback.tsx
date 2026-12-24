@@ -99,7 +99,7 @@ export function Feedback() {
         {toasts.map((item) => (
           <div key={item.id} className="flex max-w-full items-center gap-2.5 rounded-item bg-white px-4 py-2.5 text-ink shadow-float">
             {item.tone === "ok" ? (
-              <CircleCheck className="size-5 shrink-0 text-[#16a34a]" />
+              <CircleCheck className="size-5 shrink-0 text-[#1f8a5f]" />
             ) : (
               <CircleX className="size-5 shrink-0 text-danger" />
             )}

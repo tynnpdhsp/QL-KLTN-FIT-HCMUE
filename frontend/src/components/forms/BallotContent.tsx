@@ -66,7 +66,7 @@ export function BallotContent({ form }: { form: BallotForm }) {
     <>
       <Defence form={form} />
       <Section title="Phiếu chấm">
-        <div className="-mx-4 -mb-5 border-t border-line-soft sm:-mx-6">
+        <div className="-mx-4 -mb-5 border-t border-line-soft sm:-mx-6 sm:[--edge:24px]">
           <Table columns={COLUMNS} rows={ballots} rowKey={(row) => row.member_id} empty="Hội đồng chưa có thành viên" />
         </div>
       </Section>

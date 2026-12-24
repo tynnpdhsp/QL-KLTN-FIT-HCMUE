@@ -39,7 +39,7 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
           <LoaderCircle className="size-5 animate-spin" aria-label="Đang tải" />
         ) : (
           <>
-            <Inbox className="size-8 stroke-[1.4] text-[#94a3b8]" />
+            <Inbox className="size-8 stroke-[1.4] text-[#9aaaa1]" />
             {empty}
           </>
         )}
@@ -48,14 +48,14 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
   }
   return (
     <table className={`block w-full sm:table ${loading ? "opacity-60" : ""}`}>
-      <thead className="hidden bg-head text-soft sm:table-header-group">
+      <thead className="hidden bg-page text-soft sm:table-header-group">
         <tr>
           {columns.map((column) => (
             <th
               key={column.title}
               scope="col"
               style={{ width: column.width }}
-              className={`px-4 py-3 font-semibold text-pretty first:pl-6 last:pr-6 ${column.align === "center" ? "text-center" : "text-left"}`}
+              className={`px-4 py-3 text-[15px] font-semibold text-pretty first:pl-(--edge) last:pr-(--edge) ${column.align === "center" ? "text-center" : "text-left"}`}
             >
               {column.title}
             </th>
@@ -70,14 +70,14 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
             tabIndex={onOpen ? 0 : undefined}
             onClick={onOpen && (() => onOpen(row))}
             onKeyDown={onOpen && ((event) => event.key === "Enter" && event.target === event.currentTarget && onOpen(row))}
-            className={`group block border-t border-line-soft px-4 py-3 first:border-t-0 sm:table-row sm:p-0 sm:first:border-t ${
+            className={`group block border-b border-line-soft px-(--edge) py-3 sm:table-row sm:p-0 ${
               onOpen ? "cursor-pointer hover:bg-head focus-visible:-outline-offset-2" : ""
             }`}
           >
             {columns.map((column, index) => (
               <td
                 key={column.title}
-                className={`flex items-baseline justify-between gap-4 py-1 sm:table-cell sm:px-4 sm:py-3.5 sm:align-middle sm:first:pl-6 sm:last:pr-6 ${
+                className={`flex items-baseline justify-between gap-4 py-1 sm:table-cell sm:px-4 sm:py-3.5 sm:align-middle sm:first:pl-(--edge) sm:last:pr-(--edge) ${
                   column.align === "center" ? "sm:text-center" : ""
                 }`}
               >
@@ -87,19 +87,19 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
             ))}
             {onOpen && (
               <td className="hidden pr-4 align-middle sm:table-cell" aria-hidden="true">
-                <ChevronRight className="size-5 text-[#cbd5e1] group-hover:text-primary" />
+                <ChevronRight className="size-5 text-[#9aaaa1] group-hover:text-primary" />
               </td>
             )}
           </tr>
         ))}
       </tbody>
       {footer && (
-        <tfoot className="block border-t border-line bg-head font-semibold sm:table-footer-group">
-          <tr className="block px-4 py-3 sm:table-row sm:p-0">
+        <tfoot className="block bg-head font-semibold sm:table-footer-group">
+          <tr className="block px-(--edge) py-3 sm:table-row sm:p-0">
             {columns.map((column, index) => (
               <td
                 key={column.title}
-                className={`flex justify-between gap-4 py-1 sm:table-cell sm:px-4 sm:py-3 sm:first:pl-6 sm:last:pr-6 ${
+                className={`flex justify-between gap-4 py-1 sm:table-cell sm:px-4 sm:py-3.5 sm:first:pl-(--edge) sm:last:pr-(--edge) ${
                   column.align === "center" ? "sm:text-center" : ""
                 }`}
               >

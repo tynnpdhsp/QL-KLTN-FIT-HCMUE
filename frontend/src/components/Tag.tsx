@@ -2,16 +2,16 @@ import type { ReactNode } from "react";
 import { colorOf, type TagColor } from "../model/status";
 
 const COLORS: Record<TagColor, string> = {
-  green: "bg-[#d9f7be] text-[#237804]",
-  gold: "bg-[#fff1b8] text-[#874d00]",
-  red: "bg-[#ffccc7] text-[#a8071a]",
-  blue: "bg-[#bae0ff] text-[#003eb3]",
-  gray: "bg-[#e2e8f0] text-[#334155]",
+  green: "bg-[#dff1e7] text-[#0b5a42]",
+  gold: "bg-[#fdf0cd] text-[#7a5200]",
+  red: "bg-[#fbe3e0] text-[#8f1d15]",
+  blue: "bg-[#dcebf7] text-[#0b4a78]",
+  gray: "bg-[#edf1ee] text-[#55645c]",
 };
 
 export function Tag({ color = "gray", children }: { color?: TagColor; children: ReactNode }) {
   return (
-    <span className={`inline-block rounded-[4px] px-2 py-0.5 text-sm whitespace-nowrap ${COLORS[color]}`}>
+    <span className={`inline-block rounded-[4px] px-2.5 py-0.5 text-sm font-medium whitespace-nowrap ${COLORS[color]}`}>
       {children}
     </span>
   );

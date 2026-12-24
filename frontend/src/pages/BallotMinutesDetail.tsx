@@ -68,7 +68,7 @@ function Ballots({ ballots, onChange, checked }: BallotsProps) {
     },
   ];
   return (
-    <div className="-mx-4 border-t border-line-soft sm:-mx-6">
+    <div className="-mx-4 border-t border-line-soft sm:-mx-6 sm:[--edge:24px]">
       <Table columns={columns} rows={ballots} rowKey={(row) => row.member_id} empty="Hội đồng chưa có thành viên" />
       {error && <p className="border-t border-line-soft px-4 pt-3 text-[15px] text-danger sm:px-6">{error}</p>}
     </div>

@@ -4,11 +4,6 @@ export function today(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
 }
 
-export function longToday(): string {
-  const weekday = new Intl.DateTimeFormat("vi-VN", { timeZone: ZONE, weekday: "long" }).format(new Date());
-  return `${weekday}, ${date(today())}`;
-}
-
 export function date(value: string | null | undefined): string {
   if (!value) {
     return "";

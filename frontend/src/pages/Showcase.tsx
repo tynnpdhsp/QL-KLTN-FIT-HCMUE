@@ -11,7 +11,7 @@ import { LoadError } from "../components/LoadError";
 import { Modal } from "../components/Modal";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
-import { Segmented } from "../components/Segmented";
+import { Tabs } from "../components/Tabs";
 import { SignaturePad } from "../components/SignaturePad";
 import { Steps } from "../components/Steps";
 import { Strip } from "../components/Strip";
@@ -69,7 +69,7 @@ export default function Showcase() {
         </Button>
       </PageHead>
       <div className="space-y-5">
-        <Panel title="Năm học 2026 – 2027" extra={<Segmented label="Trạng thái" items={FILTERS} value={filter} onChange={setFilter} />} flush>
+        <Panel title="Năm học 2026 – 2027" extra={<Tabs label="Trạng thái" items={FILTERS} value={filter} onChange={setFilter} />} flush>
           <Table columns={COLUMNS} rows={ROWS} empty="Chưa có đề tài" onOpen={setOpened} footer={["Tổng", "", "17,5"]} />
         </Panel>
         <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">

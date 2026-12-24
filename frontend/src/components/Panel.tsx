@@ -9,10 +9,12 @@ interface Props {
 
 export function Panel({ title, extra, flush, children }: Props) {
   return (
-    <section className="overflow-hidden rounded-panel bg-white shadow-panel">
+    <section className={flush ? "min-w-0" : "min-w-0 rounded-panel border border-line-soft"}>
       {(title || extra) && (
-        <header className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-soft px-4 py-3 sm:px-6">
-          {title && <h2 className="mr-auto text-[17px] font-semibold">{title}</h2>}
+        <header
+          className={`flex min-h-13 flex-wrap items-center gap-x-5 gap-y-2 ${flush ? "border-b border-line-soft" : "border-b border-line-soft px-4 py-3 sm:px-6"}`}
+        >
+          {title && <h2 className="mr-auto font-serif text-xl font-semibold">{title}</h2>}
           {extra}
         </header>
       )}

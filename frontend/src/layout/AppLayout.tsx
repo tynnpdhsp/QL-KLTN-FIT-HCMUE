@@ -8,10 +8,10 @@ export function AppLayout({ pages, active, children }: { pages: Page[]; active?:
   const me = useMe();
   const [open, setOpen] = useState(false);
   return (
-    <div className="lg:pl-62">
+    <>
+      <TopBar pages={pages} waiting={me.waiting} active={active} onMenu={() => setOpen(true)} />
       <Sidebar pages={pages} waiting={me.waiting} active={active} open={open} onClose={() => setOpen(false)} />
-      <TopBar onMenu={() => setOpen(true)} />
-      <main className="mx-auto max-w-[1440px] p-4 sm:p-6">{children}</main>
-    </div>
+      <main className="page">{children}</main>
+    </>
   );
 }

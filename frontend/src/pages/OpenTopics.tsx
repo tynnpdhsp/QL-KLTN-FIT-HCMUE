@@ -8,9 +8,9 @@ import { LoadError } from "../components/LoadError";
 import { Modal } from "../components/Modal";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
-import { Segmented } from "../components/Segmented";
 import { Strip } from "../components/Strip";
 import { Cell, type Column, Table } from "../components/Table";
+import { Tabs } from "../components/Tabs";
 import { useLoad } from "../hooks/useLoad";
 import { holdsTopic, type OpenTopics as OpenTopicsData, registrationText, type Topic } from "../model/topic";
 import { get } from "../services/api";
@@ -85,7 +85,7 @@ export function OpenTopics() {
 
   return (
     <>
-      <PageHead title="Danh sách đề tài" />
+      <PageHead title="Danh sách đề tài" note={me.period ? `Năm học ${me.period.year}` : undefined} />
       {registered && (
         <div className="mb-5">
           <Strip>
@@ -97,7 +97,6 @@ export function OpenTopics() {
         </div>
       )}
       <Panel
-        title={me.period && `Năm học ${me.period.year}`}
         extra={
           <>
             <div className="w-full sm:w-72">
@@ -109,7 +108,7 @@ export function OpenTopics() {
                 onChange={setQuery}
               />
             </div>
-            <Segmented
+            <Tabs
               label="Đăng ký"
               items={FILTERS.map((value) => ({ value, label: value, count: open.data && pick(found, value).length }))}
               value={filter}

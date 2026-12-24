@@ -15,7 +15,7 @@ interface Props {
 
 export function FormAside({ form, deadline, deadlineTitle, children }: Props) {
   return (
-    <div className={`space-y-5 ${children ? "" : "lg:sticky lg:top-23"}`}>
+    <div className={`space-y-5 ${children ? "" : "lg:sticky lg:top-24.5"}`}>
       <Panel title="Các cấp xác nhận" extra={<StatusTag status={form.status} />}>
         <Steps steps={form.levels} />
       </Panel>
