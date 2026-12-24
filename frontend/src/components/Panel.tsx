@@ -14,7 +14,7 @@ export function Panel({ title, extra, flush, children }: Props) {
         <header
           className={`flex min-h-13 flex-wrap items-center gap-x-5 gap-y-2 ${flush ? "border-b border-line-soft" : "border-b border-line-soft px-4 py-3 sm:px-6"}`}
         >
-          {title && <h2 className="mr-auto font-serif text-xl font-semibold">{title}</h2>}
+          {title && <h2 className="mr-auto text-lg font-semibold">{title}</h2>}
           {extra}
         </header>
       )}

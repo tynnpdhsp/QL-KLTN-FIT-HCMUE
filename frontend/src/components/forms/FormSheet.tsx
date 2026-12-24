@@ -16,7 +16,7 @@ export function Section({ title, extra, children }: SectionProps) {
   return (
     <section className="border-t border-line-soft px-4 py-5 first:border-t-0 sm:px-6">
       <div className="mb-3.5 flex min-h-7 flex-wrap items-center gap-3">
-        <h2 className="mr-auto font-serif text-xl font-semibold">{title}</h2>
+        <h2 className="mr-auto text-lg font-semibold">{title}</h2>
         {extra}
       </div>
       {children}

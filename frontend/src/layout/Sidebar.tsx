@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { Link } from "react-router";
 import type { Page } from "../app/routes";
+import { Brand } from "../components/Brand";
 import { Button } from "../components/Button";
 import { Count } from "./Count";
 
@@ -8,23 +9,23 @@ interface Props {
   pages: Page[];
   waiting: Record<string, number>;
   active?: string;
+  crowded: boolean;
   open: boolean;
   onClose: () => void;
 }
 
-export function Sidebar({ pages, waiting, active, open, onClose }: Props) {
+export function Sidebar({ pages, waiting, active, crowded, open, onClose }: Props) {
   const groups = [...new Set(pages.map((page) => page.group))];
   return (
-    <div className="xl:hidden">
+    <div className={crowded ? "min-[85rem]:hidden" : "xl:hidden"}>
       {open && <div className="fixed inset-0 z-20 bg-ink/45" onClick={onClose} aria-hidden="true" />}
       <aside
         className={`fixed inset-y-0 left-0 z-30 flex w-72 max-w-[85vw] flex-col bg-white shadow-float transition-transform ${
           open ? "" : "invisible -translate-x-full"
         }`}
       >
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-line-soft pr-2 pl-5">
-          <img src="/logo.png" alt="" className="h-9" />
-          <strong className="flex-1 font-semibold whitespace-nowrap">Khóa luận FIT</strong>
+        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line-soft pr-2 pl-5">
+          <Brand short="always" />
           <Button kind="text" icon={<X />} aria-label="Đóng menu" onClick={onClose} />
         </div>
         <nav className="flex-1 overflow-y-auto pb-6">

@@ -34,7 +34,7 @@ export function Modal({ title, onClose, footer, wide, open = true, children }: P
       }`}
     >
       <header className="flex items-start gap-3 px-5 pt-4 pb-3 sm:px-6">
-        <h2 className="flex-1 pt-1 font-serif text-xl leading-snug font-semibold text-balance">{title}</h2>
+        <h2 className="flex-1 pt-1 text-lg leading-snug font-semibold text-balance">{title}</h2>
         <Button kind="text" icon={<X />} aria-label="Đóng" onClick={onClose} />
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6">{children}</div>
