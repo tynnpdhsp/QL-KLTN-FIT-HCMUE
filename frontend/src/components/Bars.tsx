@@ -12,7 +12,7 @@ export function Bars({ bars, unit }: Props) {
   return (
     <dl className="space-y-1">
       {bars.map((bar) => (
-        <div key={bar.label} className="group relative grid grid-cols-[minmax(0,9.5rem)_1fr_2rem] items-center gap-3 py-1.5">
+        <div key={bar.label} className="group relative grid grid-cols-[minmax(0,9.5rem)_1fr_2rem] items-center gap-3 py-1.5 sm:grid-cols-[minmax(0,14rem)_1fr_2rem] sm:gap-4">
           <dt className="leading-snug text-pretty">{bar.label}</dt>
           <dd className="contents">
             <span className="h-3.5 rounded-r-[4px] bg-page">
