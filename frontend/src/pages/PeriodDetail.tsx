@@ -5,9 +5,9 @@ import { FactStrip } from "../components/FactStrip";
 import { toast } from "../components/feedback";
 import { Field } from "../components/Field";
 import { DateTimeInput, NumberInput } from "../components/inputs";
-import { LoadError } from "../components/LoadError";
 import { Modal } from "../components/Modal";
 import { PageHead } from "../components/PageHead";
+import { PageState } from "../components/PageState";
 import { Panel } from "../components/Panel";
 import { Strip } from "../components/Strip";
 import { Cell, type Column, Table } from "../components/Table";
@@ -232,11 +232,7 @@ export function PeriodDetail() {
   }
 
   if (error) {
-    return (
-      <Panel flush>
-        <LoadError message={error} onRetry={reload} />
-      </Panel>
-    );
+    return <PageState title="Đợt khóa luận" error={error} onRetry={reload} />;
   }
   return (
     <>
