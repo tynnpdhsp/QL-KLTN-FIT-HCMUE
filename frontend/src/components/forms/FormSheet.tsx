@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
-import { type FormDetail, filePath } from "../../model/form";
+import type { FormDetail } from "../../model/form";
 import { date } from "../../utils/format";
 import { FactStrip } from "../FactStrip";
-import { FileLink } from "../files";
-
-const FILE_LABELS: Record<string, string> = { transcript: "Bảng điểm", docx: "Tệp .docx", pdf: "Tệp .pdf" };
 
 interface SectionProps {
   title: string;
@@ -27,11 +24,10 @@ export function Section({ title, extra, children }: SectionProps) {
 interface SheetProps {
   form: FormDetail;
   topicExtra?: ReactNode;
-  hideFiles?: boolean;
   children?: ReactNode;
 }
 
-export function FormSheet({ form, topicExtra, hideFiles, children }: SheetProps) {
+export function FormSheet({ form, topicExtra, children }: SheetProps) {
   const { student, topic } = form;
   return (
     <div className="min-w-0 rounded-panel border border-line-soft">
@@ -71,16 +67,6 @@ export function FormSheet({ form, topicExtra, hideFiles, children }: SheetProps)
           />
         </Section>
       ))}
-      {!hideFiles && form.files.length > 0 && (
-        <Section title="Tệp">
-          <FactStrip
-            items={form.files.map((file) => ({
-              label: FILE_LABELS[file.key] ?? `${form.code} đã ký`,
-              value: <FileLink href={filePath(form, file)} name={file.name} />,
-            }))}
-          />
-        </Section>
-      )}
       {children}
     </div>
   );

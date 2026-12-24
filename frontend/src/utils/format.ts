@@ -16,6 +16,15 @@ export function dateTime(value: string | null | undefined): string {
   return value ? `${value.slice(11, 16)} ${date(value)}` : "";
 }
 
+export function longDate(value: string | null | undefined): string {
+  const [year, month, day] = value?.slice(0, 10).split("-").map(Number) ?? [];
+  return `${day ?? "……"} tháng ${month ?? "……"} năm ${year ?? "……"}`;
+}
+
+export function timeOnDay(value: string | null | undefined): string {
+  return value ? `${value.slice(11, 16)}, ngày ${date(value)}` : "";
+}
+
 export function daysLeft(value: string): string {
   const days = Math.round((Date.parse(value.slice(0, 10)) - Date.parse(today())) / 86_400_000);
   if (days > 0) {

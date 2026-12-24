@@ -6,6 +6,7 @@ export interface Ballot {
   duty: string;
   ballot_duty: "Trưởng ban" | "Thư ký" | null;
   score: number | null;
+  words: string | null;
   valid: boolean;
 }
 
@@ -19,6 +20,7 @@ export interface BallotContent {
   valid_count: number;
   invalid_count: number;
   average: number | null;
+  average_words: string | null;
 }
 
 export type BallotForm = FormDetail<BallotContent>;

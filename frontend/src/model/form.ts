@@ -7,6 +7,13 @@ export interface LevelInfo {
   person: string | null;
   comment: string | null;
   at: string | null;
+  signature: string | null;
+}
+
+export interface Opinion {
+  agree: boolean;
+  comment: string;
+  signature: string | null;
 }
 
 export interface FormFile {
@@ -40,6 +47,7 @@ export interface FormDetail<Content = unknown> {
   status: string;
   created_on: string;
   submitted_at: string | null;
+  signature: string | null;
   student: {
     name: string;
     code: string;
@@ -56,6 +64,7 @@ export interface FormDetail<Content = unknown> {
     role: string;
     degree: string | null;
     workplace: string | null;
+    address: string | null;
     phone: string | null;
     email: string;
   }[];
@@ -72,6 +81,10 @@ export type RegistrationForm = FormDetail<{
 
 export function isEditable(form: FormDetail): boolean {
   return form.status === "Nháp" || form.status === "Không đồng ý";
+}
+
+export function together(values: (string | null | undefined)[]): string {
+  return [...new Set(values.filter(Boolean))].join("; ");
 }
 
 export function filePath(form: FormDetail, file: FormFile): string {
