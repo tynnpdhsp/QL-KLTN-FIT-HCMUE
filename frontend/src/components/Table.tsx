@@ -16,6 +16,7 @@ interface Props<T> {
   empty: string;
   loading?: boolean;
   footer?: ReactNode[];
+  plain?: boolean;
 }
 
 export function Cell({ title, note }: { title: ReactNode; note?: ReactNode }) {
@@ -31,7 +32,7 @@ function idOf(row: unknown): string | number {
   return (row as { id: string | number }).id;
 }
 
-export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading, footer }: Props<T>) {
+export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading, footer, plain }: Props<T>) {
   if (rows.length === 0) {
     return (
       <div className="flex min-h-40 flex-col items-center justify-center gap-2.5 p-6 text-center text-soft">
@@ -47,8 +48,8 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
     );
   }
   return (
-    <table className={`block w-full sm:table ${loading ? "opacity-60" : ""}`}>
-      <thead className="hidden bg-page text-soft sm:table-header-group">
+    <table className={`block w-full sm:table ${plain ? "[--edge:0px]" : ""} ${loading ? "opacity-60" : ""}`}>
+      <thead className={plain ? "sr-only" : "hidden bg-page text-soft sm:table-header-group"}>
         <tr>
           {columns.map((column) => (
             <th

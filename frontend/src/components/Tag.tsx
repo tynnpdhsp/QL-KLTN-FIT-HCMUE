@@ -11,7 +11,7 @@ const COLORS: Record<TagColor, string> = {
 
 export function Tag({ color = "gray", children }: { color?: TagColor; children: ReactNode }) {
   return (
-    <span className={`inline-block rounded-[4px] px-2.5 py-0.5 text-sm font-medium whitespace-nowrap ${COLORS[color]}`}>
+    <span className={`inline-block rounded-[4px] px-2.5 py-0.5 text-sm font-medium sm:whitespace-nowrap ${COLORS[color]}`}>
       {children}
     </span>
   );
