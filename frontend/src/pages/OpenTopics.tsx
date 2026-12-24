@@ -1,6 +1,8 @@
+import { Search } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useMe } from "../app/session";
+import { Avatar } from "../components/Avatar";
 import { Button } from "../components/Button";
 import { FactStrip } from "../components/FactStrip";
 import { TextInput } from "../components/inputs";
@@ -8,9 +10,10 @@ import { LoadError } from "../components/LoadError";
 import { Modal } from "../components/Modal";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
-import { Segmented } from "../components/Segmented";
 import { Strip } from "../components/Strip";
 import { Cell, type Column, Table } from "../components/Table";
+import { Tabs } from "../components/Tabs";
+import { Tag } from "../components/Tag";
 import { useLoad } from "../hooks/useLoad";
 import { holdsTopic, type OpenTopics as OpenTopicsData, registrationText, type Topic } from "../model/topic";
 import { get } from "../services/api";
@@ -20,17 +23,31 @@ const FILTERS = ["Tất cả", "Còn trống", "Đã có SV"] as const;
 type Filter = (typeof FILTERS)[number];
 
 const COLUMNS: Column<Topic>[] = [
-  { title: "Đề tài", render: (row) => <Cell title={row.title} note={<span className="line-clamp-2">{row.description}</span>} /> },
   {
-    title: "GV ra đề tài",
-    width: "26%",
+    title: "Đề tài",
     render: (row) => (
-      <div className="text-right sm:text-left">
-        <Cell title={row.lecturer.name} note={row.lecturer.email} />
+      <div className="min-w-0 sm:pr-6">
+        <p className="text-[17px] leading-snug font-semibold text-pretty">{row.title}</p>
+        <p className="mt-0.5 line-clamp-2 text-[15px] text-soft">{row.description}</p>
       </div>
     ),
   },
-  { title: "Đăng ký", align: "center", width: "14%", render: registrationText },
+  {
+    title: "GV ra đề tài",
+    width: "27%",
+    render: (row) => (
+      <div className="flex items-center gap-3 max-sm:flex-row-reverse max-sm:text-right">
+        <Avatar name={row.lecturer.name} />
+        <Cell title={row.lecturer.name} note={row.department.name} />
+      </div>
+    ),
+  },
+  {
+    title: "Đăng ký",
+    align: "center",
+    width: "13%",
+    render: (row) => <Tag color={row.taken ? "gray" : "green"}>{registrationText(row)}</Tag>,
+  },
 ];
 
 function pick(topics: Topic[], filter: Filter): Topic[] {
@@ -81,11 +98,18 @@ export function OpenTopics() {
   const [opened, setOpened] = useState<Topic>();
   const { topics = [], registration = null } = open.data ?? {};
   const registered = holdsTopic(registration);
-  const found = topics.filter((topic) => matches(`${topic.title} ${topic.lecturer.name}`, query));
+  const found = topics
+    .filter((topic) => matches(`${topic.title} ${topic.lecturer.name}`, query))
+    .sort((a, b) => Number(a.taken) - Number(b.taken));
 
   return (
     <>
-      <PageHead title="Danh sách đề tài" />
+      <PageHead title="Danh sách đề tài" note={me.period ? `Năm học ${me.period.year}` : undefined} stacked>
+        <div className="relative w-full sm:w-130 [&>input]:min-h-12 [&>input]:pl-11">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-soft" />
+          <TextInput type="search" aria-label="Tìm đề tài" placeholder="Tìm tên đề tài hoặc tên GV" value={query} onChange={setQuery} />
+        </div>
+      </PageHead>
       {registered && (
         <div className="mb-5">
           <Strip>
@@ -97,25 +121,13 @@ export function OpenTopics() {
         </div>
       )}
       <Panel
-        title={me.period && `Năm học ${me.period.year}`}
         extra={
-          <>
-            <div className="w-full sm:w-72">
-              <TextInput
-                type="search"
-                aria-label="Tìm đề tài"
-                placeholder="Tìm tên đề tài hoặc tên GV"
-                value={query}
-                onChange={setQuery}
-              />
-            </div>
-            <Segmented
-              label="Đăng ký"
-              items={FILTERS.map((value) => ({ value, label: value, count: open.data && pick(found, value).length }))}
-              value={filter}
-              onChange={setFilter}
-            />
-          </>
+          <Tabs
+            label="Đăng ký"
+            items={FILTERS.map((value) => ({ value, label: value, count: open.data && pick(found, value).length }))}
+            value={filter}
+            onChange={setFilter}
+          />
         }
         flush
       >
@@ -123,6 +135,7 @@ export function OpenTopics() {
           <LoadError message={open.error} onRetry={open.reload} />
         ) : (
           <Table
+            plain
             columns={COLUMNS}
             rows={pick(found, filter)}
             loading={open.loading}

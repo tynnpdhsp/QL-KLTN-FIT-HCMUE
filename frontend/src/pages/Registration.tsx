@@ -8,9 +8,10 @@ import { FileInput, FileLink } from "../components/files";
 import { FormAside } from "../components/forms/FormAside";
 import { FormNotices } from "../components/forms/FormNotices";
 import { FormSheet, Section } from "../components/forms/FormSheet";
-import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
+import { PageState } from "../components/PageState";
 import { Panel } from "../components/Panel";
+import { FormPaper } from "../components/paper/FormPaper";
 import { SignaturePad } from "../components/SignaturePad";
 import { Strip } from "../components/Strip";
 import { useLoad } from "../hooks/useLoad";
@@ -123,10 +124,14 @@ function Sheet({ form, onChange }: SendProps) {
   const open = isEditable(form) && !deadline.locked;
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
-      <FormSheet form={form} topicExtra={open && <Button to="/topics">Đổi đề tài</Button>} hideFiles={open}>
-        {open && <SendSection key={form.status} form={form} onChange={onChange} />}
-      </FormSheet>
-      <FormAside form={form} deadline={deadline} deadlineTitle="Hạn đăng ký" />
+      {open ? (
+        <FormSheet form={form} topicExtra={<Button to="/topics">Đổi đề tài</Button>}>
+          <SendSection key={form.status} form={form} onChange={onChange} />
+        </FormSheet>
+      ) : (
+        <FormPaper form={form} />
+      )}
+      <FormAside form={form} deadline={deadline} deadlineTitle="Hạn đăng ký" attached={!open} />
     </div>
   );
 }
@@ -174,19 +179,14 @@ export function Registration() {
     loaded.reload();
   }
 
-  if (loaded.error) {
-    return (
-      <Panel flush>
-        <LoadError message={loaded.error} onRetry={reload} />
-      </Panel>
-    );
-  }
-  if (form === undefined) {
-    return null;
+  const note = me.period ? `Mẫu 1, năm học ${me.period.year}` : undefined;
+
+  if (loaded.error || form === undefined) {
+    return <PageState title="Phiếu đăng ký đề tài" note={note} error={loaded.error} onRetry={reload} />;
   }
   return (
     <>
-      <PageHead title="Phiếu đăng ký đề tài" note={me.period ? `Mẫu 1, năm học ${me.period.year}` : undefined} />
+      <PageHead title="Phiếu đăng ký đề tài" note={note} />
       <div className="mb-5 space-y-3 empty:hidden">
         {failure && <Strip tone="error">{failure}</Strip>}
         {notice && <Strip>{notice}</Strip>}

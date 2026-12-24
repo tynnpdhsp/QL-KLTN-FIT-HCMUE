@@ -61,6 +61,7 @@ export interface Deadline {
 export interface Home {
   cards: { label: string; value: number; note: string; path: string | null }[];
   deadlines: Deadline[];
+  round: number | null;
   steps: Step[];
   task: Task | null;
   thesis: MyThesis | null;

@@ -24,8 +24,8 @@ export function Approvals() {
 
   return (
     <>
-      <PageHead title="Mẫu chờ xác nhận" />
-      <Panel title={me.period && `Năm học ${me.period.year}`} flush>
+      <PageHead title="Mẫu chờ xác nhận" note={me.period ? `Năm học ${me.period.year}` : undefined} />
+      <Panel flush>
         {forms.error ? (
           <LoadError message={forms.error} onRetry={forms.reload} />
         ) : (

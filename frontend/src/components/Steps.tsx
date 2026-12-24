@@ -5,8 +5,8 @@ import { dateTime } from "../utils/format";
 const LOOKS: Record<LevelState, { mark: string; text: string }> = {
   agreed: { mark: "bg-primary text-white", text: "Đồng ý" },
   rejected: { mark: "bg-danger text-white", text: "Không đồng ý" },
-  waiting: { mark: "bg-[#fff1b8] text-[#874d00]", text: "Đang chờ" },
-  next: { mark: "bg-[#e2e8f0] text-[#334155]", text: "Chưa tới lượt" },
+  waiting: { mark: "bg-[#fdf0cd] text-mark-ink", text: "Đang chờ" },
+  next: { mark: "bg-[#e6ece8] text-soft", text: "Chưa tới lượt" },
 };
 const ICONS = { agreed: <Check />, rejected: <X />, waiting: <Clock3 />, next: null };
 

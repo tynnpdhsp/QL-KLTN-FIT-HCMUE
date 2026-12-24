@@ -1,14 +1,7 @@
-import { ChevronDown, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, LogOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useMe, useSession } from "../app/session";
-
-function Avatar({ large }: { large?: boolean }) {
-  return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary ${large ? "size-11" : "size-[38px]"}`}>
-      <UserRound className="size-5" />
-    </span>
-  );
-}
+import { Avatar } from "../components/Avatar";
 
 export function AccountMenu() {
   const me = useMe();
@@ -39,20 +32,17 @@ export function AccountMenu() {
         type="button"
         aria-expanded={open}
         aria-label="Tài khoản"
+        title={me.name}
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2.5 rounded-item px-2 py-1 text-left hover:bg-[#f1f5f9]"
+        className="-mr-1.5 flex items-center gap-1.5 rounded-item p-1.5 hover:bg-page"
       >
-        <Avatar />
-        <span className="hidden leading-snug whitespace-nowrap sm:block">
-          <strong className="block font-semibold">{me.name}</strong>
-          <span className="block text-sm text-soft">{me.roles.join(", ")}</span>
-        </span>
-        <ChevronDown className="hidden size-4 text-hint sm:block" />
+        <Avatar name={me.name} />
+        <ChevronDown className="size-4 text-hint" />
       </button>
       {open && (
         <div className="absolute top-full right-0 mt-1.5 w-75 rounded-panel bg-white p-1.5 shadow-float">
           <div className="flex items-center gap-3 px-3 pt-3 pb-2.5">
-            <Avatar large />
+            <Avatar name={me.name} large />
             <div className="min-w-0">
               <strong className="block font-semibold">{me.name}</strong>
               <span className="block truncate text-sm text-soft">{me.email}</span>
@@ -71,7 +61,7 @@ export function AccountMenu() {
           <button
             type="button"
             onClick={() => void logout()}
-            className="mt-1.5 flex h-10 w-full items-center gap-2.5 rounded-control px-3 hover:bg-[#f1f5f9]"
+            className="mt-1.5 flex h-10 w-full items-center gap-2.5 rounded-control px-3 hover:bg-page"
           >
             <LogOut className="size-[18px] text-soft" />
             Đăng xuất

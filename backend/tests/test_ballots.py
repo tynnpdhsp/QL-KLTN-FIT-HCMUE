@@ -104,6 +104,13 @@ def test_average_counts_only_valid_ballots(client_as, session, results, average,
     assert (content["valid_count"], content["invalid_count"]) == counts
 
 
+def test_scores_come_with_words(client_as, session):
+    body = body_of(session, 8, 8.5, INVALID)
+    content = client_as("gv05").put(path_of(session), json=body).json()["content"]
+    assert [item["words"] for item in content["ballots"]] == ["tám", "tám phẩy năm", None]
+    assert (content["average"], content["average_words"]) == (8.3, "tám phẩy ba")
+
+
 @pytest.mark.parametrize("score", [10.5, -1, 8.25, 10.01, 100, 1e30])
 def test_scores_out_of_range_are_refused(client_as, session, score):
     refused(client_as("gv05").put(path_of(session), json=body_of(session, 8, 8, score)), 422, WRONG)

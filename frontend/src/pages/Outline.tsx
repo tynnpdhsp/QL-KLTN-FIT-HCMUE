@@ -6,14 +6,14 @@ import { toast } from "../components/feedback";
 import { Field } from "../components/Field";
 import { FileInput, FileLink } from "../components/files";
 import { FormAside } from "../components/forms/FormAside";
-import { FormContent } from "../components/forms/FormContent";
 import { FormNotices } from "../components/forms/FormNotices";
 import { FormSheet, Section } from "../components/forms/FormSheet";
 import { SignSection } from "../components/forms/SignSection";
 import { NumberInput, TextArea, TextInput } from "../components/inputs";
-import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
+import { PageState } from "../components/PageState";
 import { Panel } from "../components/Panel";
+import { FormPaper } from "../components/paper/FormPaper";
 import { Strip } from "../components/Strip";
 import { useLoad } from "../hooks/useLoad";
 import { filePath, isEditable } from "../model/form";
@@ -220,22 +220,16 @@ export function Outline() {
   const loaded = useLoad(() => get<OutlineForm | null>("outlines/mine"), []);
   const [changed, setChanged] = useState<OutlineForm>();
   const form = changed ?? loaded.data;
+  const note = me.period ? `Mẫu 2.1, năm học ${me.period.year}` : undefined;
 
-  if (loaded.error) {
-    return (
-      <Panel flush>
-        <LoadError message={loaded.error} onRetry={loaded.reload} />
-      </Panel>
-    );
-  }
-  if (form === undefined) {
-    return null;
+  if (loaded.error || form === undefined) {
+    return <PageState title="Đề cương" note={note} error={loaded.error} onRetry={loaded.reload} />;
   }
   const locked = Boolean(form?.content.deadline.locked);
   const open = form !== null && isEditable(form) && !locked;
   return (
     <>
-      <PageHead title="Đề cương" note={me.period ? `Mẫu 2.1, năm học ${me.period.year}` : undefined} />
+      <PageHead title="Đề cương" note={note} />
       {form ? (
         <>
           <div className="mb-5 space-y-3 empty:hidden">
@@ -247,10 +241,14 @@ export function Outline() {
             <CouncilConclusion form={form} />
           </div>
           <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
-            <FormSheet form={form} hideFiles={open}>
-              {open ? <Editor key={form.status} form={form} onChange={setChanged} /> : <FormContent form={form} />}
-            </FormSheet>
-            <FormAside form={form} deadline={form.content.deadline} deadlineTitle="Hạn nộp đề cương" />
+            {open ? (
+              <FormSheet form={form}>
+                <Editor key={form.status} form={form} onChange={setChanged} />
+              </FormSheet>
+            ) : (
+              <FormPaper form={form} />
+            )}
+            <FormAside form={form} deadline={form.content.deadline} deadlineTitle="Hạn nộp đề cương" attached={!open} />
           </div>
         </>
       ) : (

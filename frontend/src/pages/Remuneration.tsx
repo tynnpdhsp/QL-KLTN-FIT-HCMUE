@@ -3,7 +3,6 @@ import { Select } from "../components/inputs";
 import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
-import { Strip } from "../components/Strip";
 import { Cell, type Column, Table } from "../components/Table";
 import { Tag } from "../components/Tag";
 import { useLoad } from "../hooks/useLoad";
@@ -52,9 +51,9 @@ export function Remuneration() {
 
   return (
     <>
-      <PageHead title="Thống kê thù lao">
+      <PageHead title="Thống kê thù lao" note={limit === undefined ? undefined : `Mỗi GV được thanh toán tối đa ${limit} đề tài trong một năm học.`}>
         {round && (
-          <div className="w-72">
+          <div className="w-full sm:w-72">
             <Select
               label="Đợt báo cáo"
               options={(rounds.data ?? []).map((item) => ({ value: item.id, label: roundName(item) }))}
@@ -64,12 +63,7 @@ export function Remuneration() {
           </div>
         )}
       </PageHead>
-      {limit !== undefined && (
-        <div className="mb-5">
-          <Strip>Mỗi GV được thanh toán tối đa {limit} đề tài trong một năm học.</Strip>
-        </div>
-      )}
-      <Panel title={round && `Năm học ${round.year}`} flush>
+      <Panel flush>
         {error ? (
           <LoadError message={error} onRetry={reload} />
         ) : (

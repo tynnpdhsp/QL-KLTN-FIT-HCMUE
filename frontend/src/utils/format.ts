@@ -4,11 +4,6 @@ export function today(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
 }
 
-export function longToday(): string {
-  const weekday = new Intl.DateTimeFormat("vi-VN", { timeZone: ZONE, weekday: "long" }).format(new Date());
-  return `${weekday}, ${date(today())}`;
-}
-
 export function date(value: string | null | undefined): string {
   if (!value) {
     return "";
@@ -19,6 +14,15 @@ export function date(value: string | null | undefined): string {
 
 export function dateTime(value: string | null | undefined): string {
   return value ? `${value.slice(11, 16)} ${date(value)}` : "";
+}
+
+export function longDate(value: string | null | undefined): string {
+  const [year, month, day] = value?.slice(0, 10).split("-").map(Number) ?? [];
+  return `${day ?? "……"} tháng ${month ?? "……"} năm ${year ?? "……"}`;
+}
+
+export function timeOnDay(value: string | null | undefined): string {
+  return value ? `${value.slice(11, 16)}, ngày ${date(value)}` : "";
 }
 
 export function daysLeft(value: string): string {

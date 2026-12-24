@@ -43,8 +43,8 @@ export function AssignedList({ title, time, source, page, empty }: Props) {
 
   return (
     <>
-      <PageHead title={title} />
-      <Panel title={me.period && `Năm học ${me.period.year}`} flush>
+      <PageHead title={title} note={me.period ? `Năm học ${me.period.year}` : undefined} />
+      <Panel flush>
         {rows.error ? (
           <LoadError message={rows.error} onRetry={rows.reload} />
         ) : (

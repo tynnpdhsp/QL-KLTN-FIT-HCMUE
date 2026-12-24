@@ -1,5 +1,5 @@
-import { type FormEvent, useState } from "react";
-import type { FormDetail } from "../../model/form";
+import { type Dispatch, type FormEvent, type SetStateAction, useState } from "react";
+import type { FormDetail, Opinion } from "../../model/form";
 import { post } from "../../services/api";
 import { Button } from "../Button";
 import { confirm, toast } from "../feedback";
@@ -19,14 +19,20 @@ function nextStep(form: FormDetail, agree: boolean): string {
   return next ? `Mẫu được chuyển tới ${next.name}.` : "Đây là cấp cuối. Mẫu sẽ hoàn thành.";
 }
 
-export function OpinionForm({ form, onDone }: { form: FormDetail; onDone: () => void }) {
-  const [result, setResult] = useState<(typeof RESULTS)[number]>("Đồng ý");
-  const [comment, setComment] = useState("");
-  const [signature, setSignature] = useState<string | null>(null);
+interface Props {
+  form: FormDetail;
+  opinion: Opinion;
+  onChange: Dispatch<SetStateAction<Opinion>>;
+  onDone: () => void;
+}
+
+export function OpinionForm({ form, opinion, onChange, onDone }: Props) {
+  const { agree, comment, signature } = opinion;
   const [checked, setChecked] = useState(false);
   const [failure, setFailure] = useState<string>();
   const [sending, setSending] = useState(false);
-  const agree = result === "Đồng ý";
+  const result = agree ? "Đồng ý" : "Không đồng ý";
+  const set = (part: Partial<Opinion>) => onChange((current) => ({ ...current, ...part }));
   const commentError = agree || comment.trim() ? undefined : "Hãy nhập ý kiến khi không đồng ý.";
   const signatureError = signature ? undefined : "Hãy ký trước khi gửi.";
 
@@ -57,14 +63,14 @@ export function OpinionForm({ form, onDone }: { form: FormDetail; onDone: () => 
       <div>
         <p className="mb-1.5">Kết quả</p>
         <div className="flex">
-          <Segmented label="Kết quả" items={RESULTS.map((value) => ({ value, label: value }))} value={result} onChange={setResult} />
+          <Segmented label="Kết quả" items={RESULTS.map((value) => ({ value, label: value }))} value={result} onChange={(value) => set({ agree: value === "Đồng ý" })} />
         </div>
       </div>
       <Field label="Ý kiến" hint={agree ? "Không bắt buộc khi đồng ý." : undefined} error={checked ? commentError : undefined}>
-        <TextArea rows={3} value={comment} onChange={setComment} />
+        <TextArea rows={3} value={comment} onChange={(value) => set({ comment: value })} />
       </Field>
       <Field label="Chữ ký" error={checked ? signatureError : undefined}>
-        <SignaturePad onChange={setSignature} />
+        <SignaturePad onChange={(image) => set({ signature: image })} />
       </Field>
       <div className="flex justify-end">
         <Button kind="primary" submit loading={sending}>

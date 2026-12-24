@@ -89,6 +89,7 @@ class StudentRow(BaseModel):
 class Home(BaseModel):
     cards: list[Card] = []
     deadlines: list[DeadlineBrief] = []
+    round: int | None = None
     steps: list[StepOut] = []
     task: TaskOut | None = None
     thesis: MyThesisOut | None = None
@@ -203,6 +204,7 @@ def fill_student(home: Home, user: User, period: Period, session: Session) -> No
     if enrollment is None:
         return
     [progress] = HomeDB(session).read_progress([enrollment])
+    home.round = enrollment.round.number if enrollment.round else None
     home.steps = [StepOut.model_validate(step) for step in progress.steps()]
     deadlines = {item.name: item for item in period.deadlines if concerns(item, progress)}
     home.task = TaskOut.model_validate(progress.task(deadlines))

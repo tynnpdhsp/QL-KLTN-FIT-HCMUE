@@ -9,9 +9,9 @@ import { LoadError } from "../components/LoadError";
 import { Modal } from "../components/Modal";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
-import { Segmented } from "../components/Segmented";
 import { Strip } from "../components/Strip";
 import { Cell, type Column, Table } from "../components/Table";
+import { Tabs } from "../components/Tabs";
 import { StatusTag } from "../components/Tag";
 import { useLoad } from "../hooks/useLoad";
 import { isWithin, type Round, roundName } from "../model/period";
@@ -153,7 +153,7 @@ export function Scans() {
     <>
       <PageHead title="Kết quả quét">
         {round && (
-          <div className="w-72">
+          <div className="w-full sm:w-72">
             <Select
               label="Đợt báo cáo"
               options={(rounds.data ?? []).map((item) => ({ value: item.id, label: roundName(item) }))}
@@ -164,9 +164,8 @@ export function Scans() {
         )}
       </PageHead>
       <Panel
-        title={round && `Năm học ${round.year}`}
         extra={
-          <Segmented
+          <Tabs
             label="Kết quả"
             items={FILTERS.map((value) => ({ value, label: value, count: theses.data && pick(value).length }))}
             value={filter}

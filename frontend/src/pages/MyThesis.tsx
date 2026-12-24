@@ -5,8 +5,8 @@ import { type Fact, FactStrip } from "../components/FactStrip";
 import { confirm, toast } from "../components/feedback";
 import { Field } from "../components/Field";
 import { FileInput, FileLink } from "../components/files";
-import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
+import { PageState } from "../components/PageState";
 import { Panel } from "../components/Panel";
 import { Strip } from "../components/Strip";
 import { StatusTag } from "../components/Tag";
@@ -131,20 +131,14 @@ export function MyThesis() {
   const me = useMe();
   const loaded = useLoad(() => get<ThesisState>("theses/mine"), []);
   const state = loaded.data;
+  const note = me.period ? `Năm học ${me.period.year}` : undefined;
 
-  if (loaded.error) {
-    return (
-      <Panel flush>
-        <LoadError message={loaded.error} onRetry={loaded.reload} />
-      </Panel>
-    );
-  }
-  if (!state) {
-    return null;
+  if (loaded.error || !state) {
+    return <PageState title="Khóa luận" note={note} error={loaded.error} onRetry={loaded.reload} />;
   }
   return (
     <>
-      <PageHead title="Khóa luận" note={me.period ? `Năm học ${me.period.year}` : undefined} />
+      <PageHead title="Khóa luận" note={note} />
       {state.round === null ? (
         <Strip>Bạn nộp khóa luận sau khi đề cương được hội đồng thông qua.</Strip>
       ) : (

@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
-import { type FormDetail, filePath } from "../../model/form";
+import type { FormDetail } from "../../model/form";
 import { date } from "../../utils/format";
 import { FactStrip } from "../FactStrip";
-import { FileLink } from "../files";
-import { Panel } from "../Panel";
-
-const FILE_LABELS: Record<string, string> = { transcript: "Bảng điểm", docx: "Tệp .docx", pdf: "Tệp .pdf" };
 
 interface SectionProps {
   title: string;
@@ -17,7 +13,7 @@ export function Section({ title, extra, children }: SectionProps) {
   return (
     <section className="border-t border-line-soft px-4 py-5 first:border-t-0 sm:px-6">
       <div className="mb-3.5 flex min-h-7 flex-wrap items-center gap-3">
-        <h2 className="mr-auto text-[17px] font-semibold">{title}</h2>
+        <h2 className="mr-auto text-lg font-semibold">{title}</h2>
         {extra}
       </div>
       {children}
@@ -28,14 +24,13 @@ export function Section({ title, extra, children }: SectionProps) {
 interface SheetProps {
   form: FormDetail;
   topicExtra?: ReactNode;
-  hideFiles?: boolean;
   children?: ReactNode;
 }
 
-export function FormSheet({ form, topicExtra, hideFiles, children }: SheetProps) {
+export function FormSheet({ form, topicExtra, children }: SheetProps) {
   const { student, topic } = form;
   return (
-    <Panel flush>
+    <div className="min-w-0 rounded-panel border border-line-soft">
       <Section title="Sinh viên">
         <FactStrip
           items={[
@@ -72,17 +67,7 @@ export function FormSheet({ form, topicExtra, hideFiles, children }: SheetProps)
           />
         </Section>
       ))}
-      {!hideFiles && form.files.length > 0 && (
-        <Section title="Tệp">
-          <FactStrip
-            items={form.files.map((file) => ({
-              label: FILE_LABELS[file.key] ?? `${form.code} đã ký`,
-              value: <FileLink href={filePath(form, file)} name={file.name} />,
-            }))}
-          />
-        </Section>
-      )}
       {children}
-    </Panel>
+    </div>
   );
 }

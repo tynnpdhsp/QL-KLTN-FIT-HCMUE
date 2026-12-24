@@ -2,16 +2,15 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
-import { Defence, TallyStrip } from "../components/forms/BallotContent";
+import { Defence, TallyStrip } from "../components/forms/Defence";
 import { FormAside } from "../components/forms/FormAside";
-import { FormContent } from "../components/forms/FormContent";
 import { FormNotices } from "../components/forms/FormNotices";
 import { FormSheet, Section } from "../components/forms/FormSheet";
 import { SignSection } from "../components/forms/SignSection";
 import { NumberInput } from "../components/inputs";
-import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
-import { Panel } from "../components/Panel";
+import { PageState } from "../components/PageState";
+import { FormPaper } from "../components/paper/FormPaper";
 import { Cell, type Column, Table } from "../components/Table";
 import { useLoad } from "../hooks/useLoad";
 import { type Ballot, type BallotForm, isScore, MAX_BALLOTS, tally } from "../model/ballot";
@@ -68,7 +67,7 @@ function Ballots({ ballots, onChange, checked }: BallotsProps) {
     },
   ];
   return (
-    <div className="-mx-4 border-t border-line-soft sm:-mx-6">
+    <div className="-mx-4 border-t border-line-soft sm:-mx-6 sm:[--edge:24px]">
       <Table columns={columns} rows={ballots} rowKey={(row) => row.member_id} empty="Hội đồng chưa có thành viên" />
       {error && <p className="border-t border-line-soft px-4 pt-3 text-[15px] text-danger sm:px-6">{error}</p>}
     </div>
@@ -150,15 +149,8 @@ export function BallotMinutesDetail() {
   const [changed, setChanged] = useState<BallotForm>();
   const form = changed ?? loaded.data;
 
-  if (loaded.error) {
-    return (
-      <Panel flush>
-        <LoadError message={loaded.error} onRetry={loaded.reload} />
-      </Panel>
-    );
-  }
-  if (!form) {
-    return null;
+  if (loaded.error || !form) {
+    return <PageState title="Biên bản kiểm phiếu" error={loaded.error} onRetry={loaded.reload} />;
   }
   return (
     <>
@@ -169,17 +161,15 @@ export function BallotMinutesDetail() {
         <FormNotices form={form} done="Biên bản đã được Trưởng ban kiểm phiếu đồng ý." />
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
-        <FormSheet form={form}>
-          {isEditable(form) ? (
-            <>
-              <Defence form={form} />
-              <Editor key={form.status} form={form} path={path} onChange={setChanged} />
-            </>
-          ) : (
-            <FormContent form={form} />
-          )}
-        </FormSheet>
-        <FormAside form={form} />
+        {isEditable(form) ? (
+          <FormSheet form={form}>
+            <Defence form={form} />
+            <Editor key={form.status} form={form} path={path} onChange={setChanged} />
+          </FormSheet>
+        ) : (
+          <FormPaper form={form} />
+        )}
+        <FormAside form={form} attached={!isEditable(form)} />
       </div>
     </>
   );

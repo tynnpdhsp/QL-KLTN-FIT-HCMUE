@@ -13,13 +13,13 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
 }
 
 const KINDS: Record<Kind, string> = {
-  primary: "border-primary bg-primary text-white hover:border-primary-dark hover:bg-primary-dark",
-  default: "border-line bg-white hover:border-primary hover:text-primary",
-  danger: "border-danger bg-danger text-white hover:border-danger-dark hover:bg-danger-dark",
+  primary: "border-(--button) bg-(--button) font-semibold text-(--button-ink) hover:border-(--button-hover) hover:bg-(--button-hover)",
+  default: "border-line bg-white text-ink hover:border-primary hover:text-primary",
+  danger: "border-danger bg-danger font-semibold text-white hover:border-danger-dark hover:bg-danger-dark",
   text: "border-transparent text-soft hover:bg-page hover:text-ink",
 };
 const BASE =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-control border px-4 py-1.5 whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-55 [&>svg]:size-[18px] [&>svg]:shrink-0";
+  "inline-flex min-h-10.5 items-center justify-center gap-2 rounded-control border px-4.5 py-1.5 whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-55 [&>svg]:size-[18px] [&>svg]:shrink-0";
 
 export function Button({ kind = "default", icon, loading, submit, to, children, ...rest }: Props) {
   const className = `${BASE} ${KINDS[kind]} ${children ? "" : "px-2.5"}`;

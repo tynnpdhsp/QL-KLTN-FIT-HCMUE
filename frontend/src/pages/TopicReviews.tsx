@@ -12,6 +12,7 @@ import { Panel } from "../components/Panel";
 import { Segmented } from "../components/Segmented";
 import { Strip } from "../components/Strip";
 import { Cell, type Column, Table } from "../components/Table";
+import { Tabs } from "../components/Tabs";
 import { StatusTag } from "../components/Tag";
 import { useLoad } from "../hooks/useLoad";
 import type { Topic } from "../model/topic";
@@ -129,11 +130,10 @@ export function TopicReviews() {
 
   return (
     <>
-      <PageHead title="Duyệt đề tài" note={me.department ? `Bộ môn ${me.department.name}` : undefined} />
+      <PageHead title="Duyệt đề tài" note={[me.department && `Bộ môn ${me.department.name}`, me.period && `năm học ${me.period.year}`].filter(Boolean).join(", ")} />
       <Panel
-        title={me.period && `Năm học ${me.period.year}`}
         extra={
-          <Segmented
+          <Tabs
             label="Trạng thái"
             items={FILTERS.map((value) => ({ value, label: value, count: topics.data && pick(value).length }))}
             value={filter}

@@ -153,6 +153,14 @@ def test_each_student_is_told_the_next_thing_to_do(client_as, number, title, pat
     assert (task["title"], task["path"], task["due_at"] is not None) == (title, path, due)
 
 
+@pytest.mark.parametrize(
+    ("account", "number"),
+    [("sv01", None), ("sv10", None), ("sv12", 1), ("sv18", 2), ("gv01", None)],
+)
+def test_home_tells_the_round_of_the_student(client_as, account, number):
+    assert client_as(account).get("/api/home").json()["round"] == number
+
+
 def test_deadline_of_the_task_follows_the_round(client_as, session):
     deadlines = PeriodDB(session).current().deadlines
     for account, number in (("sv12", 1), ("sv18", 2)):

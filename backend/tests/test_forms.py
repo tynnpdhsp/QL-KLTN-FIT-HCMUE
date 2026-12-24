@@ -11,6 +11,7 @@ from app.business.outline import OutlineMinutes
 from app.business.status import RoleName
 from app.business.supervisor import Supervisor
 from app.business.user import Role, User
+from app.config import settings
 from app.data.period import PeriodDB
 from tests.test_registrations import MINE, attach, form_of, free_topic
 from tests.test_topics import refused
@@ -79,6 +80,38 @@ def test_registration_passes_every_level_and_is_printed(client_as, session, ink)
     assert "Bộ môn đồng ý với <đề tài> A & B." in cells[2] and "Lý Gia Khánh" in cells[2]
     assert "Đồng ý." in cells[3] and "Phạm Thị Thu Hà" in cells[3]
     assert len(document.inline_shapes) == 4
+
+
+def signatures(form):
+    return [form["signature"], *(level["signature"] for level in form["levels"])]
+
+
+def test_form_carries_the_signatures_made_so_far(client_as, session, ink):
+    form = form_of(session, "sv04")
+    author, *approvers = signatures(client_as("gv01").get(f"/api/forms/{form.id}").json())
+    assert author.startswith("data:image/png;base64,")
+    assert approvers == [None] * 3
+    agreed = confirm(client_as("gv01"), form.id, ink).json()
+    assert signatures(agreed) == [author, ink, None, None]
+    assert signatures(client_as("sv04").get(MINE).json()) == [author, ink, None, None]
+
+
+def test_draft_and_returned_forms_carry_no_signature(client_as, session, ink):
+    assert signatures(client_as("sv03").get(MINE).json()) == [None] * 4
+    form = form_of(session, "sv05")
+    confirm(client_as("bm01"), form.id, ink, agree=False, comment="Đề tài còn rộng.")
+    assert signatures(client_as("sv05").get(MINE).json()) == [None] * 4
+
+
+def test_form_opens_when_a_signature_file_is_lost(client_as, session, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "storage_dir", tmp_path)
+    reply = client_as("gv01").get(f"/api/forms/{form_of(session, 'sv04').id}")
+    assert (reply.status_code, signatures(reply.json())) == (200, [None] * 4)
+
+
+def test_form_carries_the_address_of_the_supervisor(client_as, session):
+    form = client_as("sv04").get(MINE).json()
+    assert form["supervisors"][0]["address"] == form_of(session, "sv04").topic.lecturer.address
 
 
 def test_sample_forms_are_printed(client_as, session):

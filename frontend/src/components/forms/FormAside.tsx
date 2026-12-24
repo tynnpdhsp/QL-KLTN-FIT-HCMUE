@@ -5,17 +5,22 @@ import { dateTime, daysLeft } from "../../utils/format";
 import { Panel } from "../Panel";
 import { Steps } from "../Steps";
 import { StatusTag } from "../Tag";
+import { Attachments } from "./Attachments";
 
 interface Props {
   form: FormDetail;
   deadline?: { due_at: string | null; locked: boolean };
   deadlineTitle?: string;
+  attached?: boolean;
   children?: ReactNode;
 }
 
-export function FormAside({ form, deadline, deadlineTitle, children }: Props) {
+export function FormAside({ form, deadline, deadlineTitle, attached, children }: Props) {
+  const attachments = attached && <Attachments form={form} />;
   return (
-    <div className={`space-y-5 ${children ? "" : "lg:sticky lg:top-23"}`}>
+    <div className={`space-y-5 ${attached ? "" : "lg:sticky lg:top-24.5"}`}>
+      {children}
+      {children && attachments}
       <Panel title="Các cấp xác nhận" extra={<StatusTag status={form.status} />}>
         <Steps steps={form.levels} />
       </Panel>
@@ -31,7 +36,7 @@ export function FormAside({ form, deadline, deadlineTitle, children }: Props) {
           )}
         </Panel>
       )}
-      {children}
+      {!children && attachments}
     </div>
   );
 }

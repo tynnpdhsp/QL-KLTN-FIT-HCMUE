@@ -4,14 +4,14 @@ import { Button } from "../components/Button";
 import { Choices } from "../components/Choices";
 import { Field } from "../components/Field";
 import { FormAside } from "../components/forms/FormAside";
-import { FormContent, Meeting } from "../components/forms/FormContent";
 import { FormNotices } from "../components/forms/FormNotices";
 import { FormSheet, Section } from "../components/forms/FormSheet";
+import { Meeting } from "../components/forms/Meeting";
 import { SignSection } from "../components/forms/SignSection";
 import { TextArea } from "../components/inputs";
-import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
-import { Panel } from "../components/Panel";
+import { PageState } from "../components/PageState";
+import { FormPaper } from "../components/paper/FormPaper";
 import { useLoad } from "../hooks/useLoad";
 import { isEditable } from "../model/form";
 import { CONCLUSIONS, FAILED, type MinutesForm, resubmitNote } from "../model/outline";
@@ -103,15 +103,8 @@ export function OutlineMinutesDetail() {
   const [changed, setChanged] = useState<MinutesForm>();
   const form = changed ?? loaded.data;
 
-  if (loaded.error) {
-    return (
-      <Panel flush>
-        <LoadError message={loaded.error} onRetry={loaded.reload} />
-      </Panel>
-    );
-  }
-  if (!form) {
-    return null;
+  if (loaded.error || !form) {
+    return <PageState title="Biên bản thông qua đề cương" error={loaded.error} onRetry={loaded.reload} />;
   }
   return (
     <>
@@ -122,17 +115,15 @@ export function OutlineMinutesDetail() {
         <FormNotices form={form} done="Biên bản đã được Chủ tịch hội đồng đồng ý." />
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
-        <FormSheet form={form}>
-          {isEditable(form) ? (
-            <>
-              <Meeting form={form} />
-              <Editor key={form.status} form={form} path={path} onChange={setChanged} />
-            </>
-          ) : (
-            <FormContent form={form} />
-          )}
-        </FormSheet>
-        <FormAside form={form} />
+        {isEditable(form) ? (
+          <FormSheet form={form}>
+            <Meeting form={form} />
+            <Editor key={form.status} form={form} path={path} onChange={setChanged} />
+          </FormSheet>
+        ) : (
+          <FormPaper form={form} />
+        )}
+        <FormAside form={form} attached={!isEditable(form)} />
       </div>
     </>
   );
