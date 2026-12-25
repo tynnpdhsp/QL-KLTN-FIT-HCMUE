@@ -10,18 +10,22 @@ const LOOKS: Record<LevelState, { mark: string; text: string }> = {
 };
 const ICONS = { agreed: <Check />, rejected: <X />, waiting: <Clock3 />, next: null };
 
-export function Steps({ steps }: { steps: LevelInfo[] }) {
+export function Steps({ steps, wide }: { steps: LevelInfo[]; wide?: boolean }) {
   return (
-    <ol>
+    <ol className={wide ? "lg:grid lg:grid-cols-4 lg:gap-x-6" : ""}>
       {steps.map((step, index) => (
-        <li key={step.name} className="relative flex gap-3 pb-5 last:pb-0">
-          {index < steps.length - 1 && <span className="absolute top-7 bottom-0 left-[13px] w-px bg-line" />}
+        <li key={step.name} className={`relative flex gap-3 pb-5 last:pb-0 ${wide ? "lg:block lg:pb-0" : ""}`}>
+          {index < steps.length - 1 && (
+            <span
+              className={`absolute top-7 bottom-0 left-[13px] w-px bg-line ${wide ? "lg:top-3.5 lg:-right-4 lg:bottom-auto lg:left-9 lg:h-px lg:w-auto" : ""}`}
+            />
+          )}
           <span
             className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold [&>svg]:size-4 ${LOOKS[step.state].mark}`}
           >
             {ICONS[step.state] ?? index + 1}
           </span>
-          <div className="min-w-0 pt-0.5">
+          <div className={`min-w-0 pt-0.5 ${wide ? "lg:pt-2.5" : ""}`}>
             <p className="font-medium">{step.name}</p>
             <p className="text-[15px] text-soft">
               {step.person ? `${LOOKS[step.state].text}, ${step.person}` : LOOKS[step.state].text}

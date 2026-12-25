@@ -8,6 +8,7 @@ import { FileInput, FileLink } from "../components/files";
 import { FormAside } from "../components/forms/FormAside";
 import { FormNotices } from "../components/forms/FormNotices";
 import { FormSheet, Section } from "../components/forms/FormSheet";
+import { WithdrawButton } from "../components/forms/WithdrawButton";
 import { PageHead } from "../components/PageHead";
 import { PageState } from "../components/PageState";
 import { Panel } from "../components/Panel";
@@ -78,7 +79,7 @@ function SendSection({ form, onChange }: SendProps) {
       return;
     }
     const lecturer = form.supervisors[0]?.name;
-    const text = `Phiếu được chuyển tới ${lecturer}. Bạn chỉ sửa được khi phiếu bị trả về.`;
+    const text = `Phiếu được chuyển tới ${lecturer}. Bạn rút phiếu về để sửa được khi GVHD chính chưa cho ý kiến.`;
     if (!(await confirm({ title: "Gửi phiếu đăng ký này?", text, action: "Gửi phiếu" }))) {
       return;
     }
@@ -186,7 +187,17 @@ export function Registration() {
   }
   return (
     <>
-      <PageHead title="Phiếu đăng ký đề tài" note={note} />
+      <PageHead title="Phiếu đăng ký đề tài" note={note}>
+        {form?.can_withdraw && (
+          <WithdrawButton
+            form={form}
+            what="phiếu"
+            effect="GVHD chính không còn thấy phiếu này. Trong lúc bạn sửa, SV khác đăng ký được đề tài này."
+            deadline={form.content.deadline}
+            onDone={setChanged}
+          />
+        )}
+      </PageHead>
       <div className="mb-5 space-y-3 empty:hidden">
         {failure && <Strip tone="error">{failure}</Strip>}
         {notice && <Strip>{notice}</Strip>}

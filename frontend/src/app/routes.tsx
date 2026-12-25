@@ -9,6 +9,7 @@ import {
   FileUp,
   House,
   LibraryBig,
+  ListChecks,
   type LucideIcon,
   ScanSearch,
   ScrollText,
@@ -26,6 +27,7 @@ import { BallotMinutes } from "../pages/BallotMinutes";
 import { BallotMinutesDetail } from "../pages/BallotMinutesDetail";
 import { Catalogs } from "../pages/Catalogs";
 import { Home } from "../pages/Home";
+import { MyForms } from "../pages/MyForms";
 import { MyThesis } from "../pages/MyThesis";
 import { MyTopics } from "../pages/MyTopics";
 import { OpenTopics } from "../pages/OpenTopics";
@@ -64,6 +66,7 @@ export const PAGES: Page[] = [
   { path: "/registration", label: "Phiếu đăng ký", icon: FilePen, group: "Cá nhân", visible: has("SV"), element: <Registration /> },
   { path: "/outline", label: "Đề cương", icon: FileText, group: "Cá nhân", visible: has("SV"), element: <Outline /> },
   { path: "/thesis", label: "Khóa luận", icon: FileUp, group: "Cá nhân", visible: has("SV"), element: <MyThesis /> },
+  { path: "/my-forms", label: "Mẫu đã gửi", icon: ListChecks, group: "Cá nhân", visible: has("SV"), element: <MyForms /> },
   { path: "/my-topics", label: "Đề tài của tôi", icon: ClipboardList, group: "Cá nhân", visible: has("GV"), element: <MyTopics /> },
   {
     path: "/topic-reviews",

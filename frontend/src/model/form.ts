@@ -56,6 +56,17 @@ export interface WaitingForm {
   level: string;
 }
 
+export interface SentForm {
+  id: number;
+  code: string;
+  name: string;
+  status: string;
+  submitted_at: string;
+  waiting_since: string | null;
+  levels: LevelInfo[];
+  page: string;
+}
+
 export interface AssignedForm {
   id: number;
   student: string;
@@ -98,6 +109,7 @@ export interface FormDetail<Content = unknown> {
   files: FormFile[];
   content: Content;
   can_approve: boolean;
+  can_withdraw: boolean;
 }
 
 export type RegistrationForm = FormDetail<{
@@ -110,7 +122,7 @@ export function isRegistration(form: FormDetail): form is RegistrationForm {
   return form.kind === "registration";
 }
 
-export function isEditable(form: FormDetail): boolean {
+export function isEditable(form: { status: string }): boolean {
   return form.status === "Nháp" || form.status === "Không đồng ý";
 }
 

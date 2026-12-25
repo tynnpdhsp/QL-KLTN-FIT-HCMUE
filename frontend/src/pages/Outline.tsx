@@ -9,6 +9,7 @@ import { FormAside } from "../components/forms/FormAside";
 import { FormNotices } from "../components/forms/FormNotices";
 import { FormSheet, Section } from "../components/forms/FormSheet";
 import { SignSection } from "../components/forms/SignSection";
+import { WithdrawButton } from "../components/forms/WithdrawButton";
 import { NumberInput, TextArea, TextInput } from "../components/inputs";
 import { PageHead } from "../components/PageHead";
 import { PageState } from "../components/PageState";
@@ -186,7 +187,7 @@ function Editor({ form, onChange }: EditorProps) {
       <SignSection
         action="Gửi đề cương"
         title="Gửi đề cương này?"
-        text={`Đề cương được chuyển tới ${lecturer}. Bạn chỉ sửa được khi đề cương bị trả về.`}
+        text={`Đề cương được chuyển tới ${lecturer}. Bạn rút đề cương về để sửa được khi GVHD chính chưa cho ý kiến.`}
         done="Đã gửi đề cương."
         valid={content.docx && content.pdf && weeks !== null && !outOfRange && !rowsError}
         savable={!outOfRange}
@@ -229,7 +230,17 @@ export function Outline() {
   const open = form !== null && isEditable(form) && !locked;
   return (
     <>
-      <PageHead title="Đề cương" note={note} />
+      <PageHead title="Đề cương" note={note}>
+        {form?.can_withdraw && (
+          <WithdrawButton
+            form={form}
+            what="đề cương"
+            effect="GVHD chính không còn thấy đề cương này."
+            deadline={form.content.deadline}
+            onDone={setChanged}
+          />
+        )}
+      </PageHead>
       {form ? (
         <>
           <div className="mb-5 space-y-3 empty:hidden">
