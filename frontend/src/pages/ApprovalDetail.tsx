@@ -10,21 +10,19 @@ import { Panel } from "../components/Panel";
 import { FormPaper } from "../components/paper/FormPaper";
 import { draftOf } from "../components/paper/signers";
 import { useLoad } from "../hooks/useLoad";
-import type { FormDetail, Opinion } from "../model/form";
+import { type FormDetail, isRegistration, type Opinion, waitingLevel } from "../model/form";
 import { get } from "../services/api";
 import { dateTime } from "../utils/format";
 
-export function ApprovalDetail() {
-  const { id } = useParams();
+function firstOpinion(form: FormDetail): Opinion {
+  const guiding = isRegistration(form) && waitingLevel(form) === "GVHD chính" ? form.content.guiding : null;
+  return { agree: true, comment: "", signature: null, capable: guiding?.capable ?? false, invited: guiding?.invited ?? null };
+}
+
+function Approval({ form }: { form: FormDetail }) {
   const me = useMe();
   const navigate = useNavigate();
-  const [opinion, setOpinion] = useState<Opinion>({ agree: true, comment: "", signature: null });
-  const loaded = useLoad(() => get<FormDetail>(`forms/${id}`), [id]);
-  const form = loaded.data;
-
-  if (loaded.error || !form) {
-    return <PageState title="Mẫu chờ xác nhận" error={loaded.error} onRetry={loaded.reload} />;
-  }
+  const [opinion, setOpinion] = useState(() => firstOpinion(form));
   return (
     <>
       <PageHead title={form.title} note={`${form.code}, gửi lúc ${dateTime(form.submitted_at)}`}>
@@ -42,4 +40,13 @@ export function ApprovalDetail() {
       </div>
     </>
   );
+}
+
+export function ApprovalDetail() {
+  const { id } = useParams();
+  const { data: form, error, reload } = useLoad(() => get<FormDetail>(`forms/${id}`), [id]);
+  if (error || !form) {
+    return <PageState title="Mẫu chờ xác nhận" error={error} onRetry={reload} />;
+  }
+  return <Approval key={form.id} form={form} />;
 }

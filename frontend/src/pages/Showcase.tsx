@@ -141,9 +141,9 @@ export default function Showcase() {
             <Panel title="Các cấp xác nhận">
               <Steps
                 steps={[
-                  { name: "GVHD chính", state: "agreed", person: "Trần Quốc Bảo", comment: "Đồng ý hướng dẫn.", at: "2026-12-20T10:12", signature: null },
-                  { name: "Bộ môn", state: "waiting", person: null, comment: null, at: null, signature: null },
-                  { name: "BCN Khoa", state: "next", person: null, comment: null, at: null, signature: null },
+                  { name: "GVHD chính", state: "agreed", person: "Trần Quốc Bảo", comment: "Đồng ý hướng dẫn.", note: null, at: "2026-12-20T10:12", signature: null },
+                  { name: "Bộ môn", state: "waiting", person: null, comment: null, note: null, at: null, signature: null },
+                  { name: "BCN Khoa", state: "next", person: null, comment: null, note: null, at: null, signature: null },
                 ]}
               />
             </Panel>

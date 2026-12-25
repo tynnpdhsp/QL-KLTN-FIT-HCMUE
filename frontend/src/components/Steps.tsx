@@ -1,5 +1,5 @@
 import { Check, Clock3, X } from "lucide-react";
-import type { LevelInfo, LevelState } from "../model/form";
+import { type LevelInfo, type LevelState, remarksOf } from "../model/form";
 import { dateTime } from "../utils/format";
 
 const LOOKS: Record<LevelState, { mark: string; text: string }> = {
@@ -27,7 +27,9 @@ export function Steps({ steps }: { steps: LevelInfo[] }) {
               {step.person ? `${LOOKS[step.state].text}, ${step.person}` : LOOKS[step.state].text}
             </p>
             {step.at && <p className="text-[15px] text-soft">{dateTime(step.at)}</p>}
-            {step.comment && <p className="mt-1.5 rounded-control bg-page px-3 py-2 whitespace-pre-line">{step.comment}</p>}
+            {(step.comment || step.note) && (
+              <p className="mt-1.5 w-fit rounded-control bg-page px-3 py-2 whitespace-pre-line">{remarksOf(step.comment, step.note)}</p>
+            )}
           </div>
         </li>
       ))}

@@ -1,3 +1,7 @@
+import type { Department } from "./user";
+
+export const CAPABLE = "Xác nhận SV đủ năng lực làm khóa luận.";
+
 export type FormKind = "registration" | "outline" | "outline_minutes" | "ballot_minutes";
 export type LevelState = "agreed" | "rejected" | "waiting" | "next";
 
@@ -6,14 +10,36 @@ export interface LevelInfo {
   state: LevelState;
   person: string | null;
   comment: string | null;
+  note: string | null;
   at: string | null;
   signature: string | null;
+}
+
+export interface Lecturer {
+  id: number;
+  name: string;
+  email: string;
+  title: string | null;
+  degree: string | null;
+  workplace: string | null;
+  department: Department | null;
 }
 
 export interface Opinion {
   agree: boolean;
   comment: string;
   signature: string | null;
+  capable: boolean;
+  invited: Lecturer | null;
+}
+
+export interface Guiding {
+  quota: number | null;
+  alone: number;
+  shared: number;
+  capable: boolean;
+  invited: Lecturer | null;
+  declined: { name: string; comment: string } | null;
 }
 
 export interface FormFile {
@@ -77,10 +103,37 @@ export interface FormDetail<Content = unknown> {
 export type RegistrationForm = FormDetail<{
   transcript: boolean;
   deadline: { due_at: string | null; locked: boolean };
+  guiding: Guiding | null;
 }>;
+
+export function isRegistration(form: FormDetail): form is RegistrationForm {
+  return form.kind === "registration";
+}
 
 export function isEditable(form: FormDetail): boolean {
   return form.status === "Nháp" || form.status === "Không đồng ý";
+}
+
+export function waitingLevel(form: { levels: LevelInfo[] }): string | undefined {
+  return form.levels.find((level) => level.state === "waiting")?.name;
+}
+
+export function rankOf({ title, degree }: Lecturer): string {
+  return [title, degree].filter(Boolean).join(", ");
+}
+
+export function overloadOf({ quota, alone, shared }: Guiding, paired: boolean): string | undefined {
+  const count = paired ? shared : alone;
+  if (quota === null || count <= quota) {
+    return undefined;
+  }
+  const students = (value: number) => `${value.toLocaleString("vi-VN")}\u00a0SV`;
+  const half = paired ? " SV có hai GVHD được tính là nửa SV." : "";
+  return `Nhận thêm SV này thì bạn hướng dẫn ${students(count)}, vượt mức tối đa ${students(quota)}.${half} Bạn vẫn đồng\u00a0ý\u00a0được.`;
+}
+
+export function remarksOf(...parts: (string | null | undefined | false)[]): string {
+  return parts.filter(Boolean).join("\n");
 }
 
 export function together(values: (string | null | undefined)[]): string {

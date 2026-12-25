@@ -1,4 +1,4 @@
-import { type FormDetail, isEditable, type LevelInfo, type Opinion } from "../../model/form";
+import { CAPABLE, type FormDetail, isEditable, type LevelInfo, type Opinion, remarksOf } from "../../model/form";
 import type { Signer } from "./Paper";
 
 export interface PaperProps<Form = FormDetail> {
@@ -6,12 +6,13 @@ export interface PaperProps<Form = FormDetail> {
   draft?: Signer;
 }
 
-export function draftOf({ agree, comment, signature }: Opinion, name: string): Signer | undefined {
+export function draftOf({ agree, comment, signature, capable }: Opinion, name: string): Signer | undefined {
   const text = comment.trim();
-  if (!text && !signature) {
+  const confirmed = agree && capable;
+  if (!text && !signature && !confirmed) {
     return undefined;
   }
-  return { name, signature, comment: text || (agree ? "Đồng ý." : undefined) };
+  return { name, signature, comment: remarksOf(text || (agree && "Đồng ý."), confirmed && CAPABLE) };
 }
 
 export function levelsOf(form: FormDetail, ...names: string[]): LevelInfo[] {
@@ -21,7 +22,7 @@ export function levelsOf(form: FormDetail, ...names: string[]): LevelInfo[] {
 export function signersOf(levels: LevelInfo[]): Signer[] {
   return levels
     .filter((level) => level.state === "agreed")
-    .map((level) => ({ name: level.person ?? "", comment: level.comment ?? "Đồng ý.", signature: level.signature }));
+    .map((level) => ({ name: level.person ?? "", comment: remarksOf(level.comment ?? "Đồng ý.", level.note), signature: level.signature }));
 }
 
 export function awaits(form: FormDetail, levels: LevelInfo[]): boolean {
