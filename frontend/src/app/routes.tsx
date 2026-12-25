@@ -1,5 +1,6 @@
 import {
   BookOpenCheck,
+  CalendarClock,
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
@@ -29,6 +30,7 @@ import { BallotMinutes } from "../pages/BallotMinutes";
 import { BallotMinutesDetail } from "../pages/BallotMinutesDetail";
 import { Catalogs } from "../pages/Catalogs";
 import { Home } from "../pages/Home";
+import { Meetings } from "../pages/Meetings";
 import { MyForms } from "../pages/MyForms";
 import { MyThesis } from "../pages/MyThesis";
 import { MyTopics } from "../pages/MyTopics";
@@ -91,6 +93,7 @@ export const PAGES: Page[] = [
     element: <Approvals />,
     detail: <ApprovalDetail />,
   },
+  { path: "/meetings", label: "Lịch họp", icon: CalendarClock, group: "Hội đồng", visible: has("SV", "GV"), element: <Meetings /> },
   {
     path: "/outline-reviews",
     label: "Nhận xét đề cương",
