@@ -13,6 +13,7 @@ interface Props<T> {
   rows: T[];
   rowKey?: (row: T) => string | number;
   onOpen?: (row: T) => void;
+  canOpen?: (row: T) => boolean;
   empty: string;
   loading?: boolean;
   footer?: ReactNode[];
@@ -32,7 +33,7 @@ function idOf(row: unknown): string | number {
   return (row as { id: string | number }).id;
 }
 
-export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading, footer, plain }: Props<T>) {
+export function Table<T>({ columns, rows, rowKey = idOf, onOpen, canOpen = () => true, empty, loading, footer, plain }: Props<T>) {
   if (rows.length === 0) {
     return (
       <div className="flex min-h-40 flex-col items-center justify-center gap-2.5 p-6 text-center text-soft">
@@ -65,34 +66,37 @@ export function Table<T>({ columns, rows, rowKey = idOf, onOpen, empty, loading,
         </tr>
       </thead>
       <tbody className="block sm:table-row-group">
-        {rows.map((row) => (
-          <tr
-            key={rowKey(row)}
-            tabIndex={onOpen ? 0 : undefined}
-            onClick={onOpen && (() => onOpen(row))}
-            onKeyDown={onOpen && ((event) => event.key === "Enter" && event.target === event.currentTarget && onOpen(row))}
-            className={`group block border-b border-line-soft px-(--edge) py-3 sm:table-row sm:p-0 ${
-              onOpen ? "cursor-pointer hover:bg-head focus-visible:-outline-offset-2" : ""
-            }`}
-          >
-            {columns.map((column, index) => (
-              <td
-                key={column.title}
-                className={`flex items-baseline justify-between gap-4 py-1 sm:table-cell sm:px-4 sm:py-3.5 sm:align-middle sm:first:pl-(--edge) sm:last:pr-(--edge) ${
-                  column.align === "center" ? "sm:text-center" : ""
-                }`}
-              >
-                {index > 0 && <span className="shrink-0 text-[15px] text-soft sm:hidden">{column.title}</span>}
-                {column.render(row)}
-              </td>
-            ))}
-            {onOpen && (
-              <td className="hidden pr-4 align-middle sm:table-cell" aria-hidden="true">
-                <ChevronRight className="size-5 text-[#9aaaa1] group-hover:text-primary" />
-              </td>
-            )}
-          </tr>
-        ))}
+        {rows.map((row) => {
+          const open = onOpen && canOpen(row) ? () => onOpen(row) : undefined;
+          return (
+            <tr
+              key={rowKey(row)}
+              tabIndex={open ? 0 : undefined}
+              onClick={open}
+              onKeyDown={open && ((event) => event.key === "Enter" && event.target === event.currentTarget && open())}
+              className={`group block border-b border-line-soft px-(--edge) py-3 sm:table-row sm:p-0 ${
+                open ? "cursor-pointer hover:bg-head focus-visible:-outline-offset-2" : ""
+              }`}
+            >
+              {columns.map((column, index) => (
+                <td
+                  key={column.title}
+                  className={`flex items-baseline justify-between gap-4 py-1 sm:table-cell sm:px-4 sm:py-3.5 sm:align-middle sm:first:pl-(--edge) sm:last:pr-(--edge) ${
+                    column.align === "center" ? "sm:text-center" : ""
+                  }`}
+                >
+                  {index > 0 && <span className="shrink-0 text-[15px] text-soft sm:hidden">{column.title}</span>}
+                  {column.render(row)}
+                </td>
+              ))}
+              {onOpen && (
+                <td className="hidden pr-4 align-middle sm:table-cell" aria-hidden="true">
+                  {open && <ChevronRight className="size-5 text-[#9aaaa1] group-hover:text-primary" />}
+                </td>
+              )}
+            </tr>
+          );
+        })}
       </tbody>
       {footer && (
         <tfoot className="block bg-head font-semibold sm:table-footer-group">

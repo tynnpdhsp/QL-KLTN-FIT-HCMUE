@@ -8,6 +8,7 @@ import { FileInput, FileLink } from "../components/files";
 import { FormAside } from "../components/forms/FormAside";
 import { FormNotices } from "../components/forms/FormNotices";
 import { FormSheet, Section } from "../components/forms/FormSheet";
+import { RevisionPanel } from "../components/forms/RevisionPanel";
 import { SignSection } from "../components/forms/SignSection";
 import { WithdrawButton } from "../components/forms/WithdrawButton";
 import { NumberInput, TextArea, TextInput } from "../components/inputs";
@@ -18,9 +19,10 @@ import { FormPaper } from "../components/paper/FormPaper";
 import { Strip } from "../components/Strip";
 import { useLoad } from "../hooks/useLoad";
 import { filePath, isEditable, subjectOf } from "../model/form";
-import { FAILED, MAX_WEEKS, type OutlineForm, resubmitNote } from "../model/outline";
+import { CHANGES, FAILED, MAX_WEEKS, type OutlineForm, resubmitNote } from "../model/outline";
 import { isWithin } from "../model/period";
 import { get, post, put, upload } from "../services/api";
+import { dateTime } from "../utils/format";
 
 type FileKind = "docx" | "pdf";
 
@@ -211,10 +213,15 @@ function CouncilConclusion({ form }: { form: OutlineForm }) {
   }
   const failed = conclusion === FAILED;
   return (
-    <Strip tone={failed ? "error" : "ok"}>
+    <Strip tone={failed ? "error" : conclusion === CHANGES ? "warn" : "ok"}>
       Hội đồng kết luận: {conclusion}.{failed && ` ${resubmitNote(allow_resubmit)}.`}
     </Strip>
   );
+}
+
+function waitingNote({ hearing, meets_at, place }: OutlineForm["content"]): string {
+  const news = hearing > 1 ? "Đề cương nộp lại đang chờ hội đồng xét." : "Đề cương đã được BCN Khoa đồng ý và chờ hội đồng xét.";
+  return meets_at ? `${news} Lịch họp: ${dateTime(meets_at)}, ${place}.` : news;
 }
 
 export function Outline() {
@@ -248,7 +255,7 @@ export function Outline() {
             <FormNotices
               form={form}
               late={isEditable(form) && locked && "Đã qua hạn nộp đề cương."}
-              done={form.content.conclusion ? undefined : "Đề cương đã được BCN Khoa đồng ý và chờ hội đồng xét."}
+              done={form.content.conclusion ? undefined : waitingNote(form.content)}
             />
             <CouncilConclusion form={form} />
           </div>
@@ -258,7 +265,10 @@ export function Outline() {
                 <Editor key={form.status} form={form} onChange={setChanged} />
               </FormSheet>
             ) : (
-              <FormPaper form={form} />
+              <div className="min-w-0 space-y-5">
+                {form.content.revision && <RevisionPanel form={form} revision={form.content.revision} onDone={setChanged} />}
+                <FormPaper form={form} />
+              </div>
             )}
             <FormAside form={form} deadline={form.content.deadline} deadlineTitle="Hạn nộp đề cương" attached={!open} />
           </div>

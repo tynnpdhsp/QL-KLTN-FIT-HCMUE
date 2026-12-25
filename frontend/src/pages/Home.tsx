@@ -165,6 +165,7 @@ function CardsPanel({ cards }: { cards: HomeData["cards"] }) {
 
 export function Home() {
   const me = useMe();
+  const navigate = useNavigate();
   const { data: home, error, reload } = useLoad(() => get<HomeData>("home"), []);
   if (error) {
     return <PageState title="Trang chủ" error={error} onRetry={reload} />;
@@ -200,7 +201,13 @@ export function Home() {
           {me.waiting["/approvals"] && <WaitingPanel />}
           {home.students && home.students.length > 0 && (
             <Panel title="SV bạn đang hướng dẫn" flush>
-              <Table columns={STUDENTS} rows={home.students} empty="" />
+              <Table
+                columns={STUDENTS}
+                rows={home.students}
+                empty=""
+                canOpen={(row) => row.outline_id !== null}
+                onOpen={(row) => void navigate(`/approvals/${row.outline_id}`)}
+              />
             </Panel>
           )}
           {charts.map(
