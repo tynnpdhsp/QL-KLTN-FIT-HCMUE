@@ -9,10 +9,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.business.base import Base
 from app.business.clock import now
 from app.business.status import EmailStatus
-from app.business.user import User
 
 if TYPE_CHECKING:
+    from app.business.user import User
     from app.data.log import ActivityLogDB, EmailDB
+
+PERSON = "Người dùng.mã người dùng"
 
 
 class Email(Base):
@@ -23,8 +25,8 @@ class Email(Base):
     body: Mapped[str] = mapped_column("nội dung")
     sent_at: Mapped[datetime] = mapped_column("thời điểm gửi")
     status: Mapped[str] = mapped_column("trạng thái gửi", String(20))
-    recipient_id: Mapped[int] = mapped_column("mã người nhận", ForeignKey(User.id))
-    recipient: Mapped[User] = relationship()
+    recipient_id: Mapped[int] = mapped_column("mã người nhận", ForeignKey(PERSON))
+    recipient: Mapped[User] = relationship("User")
 
     @staticmethod
     def send(emails: EmailDB, to: User, subject: str, body: str) -> None:
@@ -46,8 +48,8 @@ class ActivityLog(Base):
     at: Mapped[datetime] = mapped_column("thời điểm")
     action: Mapped[str] = mapped_column("loại thao tác", String(50))
     content: Mapped[str] = mapped_column("nội dung")
-    user_id: Mapped[int] = mapped_column("mã người thực hiện", ForeignKey(User.id))
-    user: Mapped[User] = relationship()
+    user_id: Mapped[int] = mapped_column("mã người thực hiện", ForeignKey(PERSON))
+    user: Mapped[User] = relationship("User")
 
     @staticmethod
     def write(logs: ActivityLogDB, user: User, action: str, content: str) -> None:

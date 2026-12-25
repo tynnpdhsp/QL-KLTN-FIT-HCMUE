@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep, UserDep
-from app.api.schemas import DepartmentOut, Out
+from app.api.schemas import Out
 from app.business.clock import today
 from app.business.errors import Missing
 from app.business.period import Deadline, Enrollment, Period
@@ -14,12 +14,11 @@ from app.business.progress import FINISHED, Progress, count_steps
 from app.business.remuneration import Regulation
 from app.business.status import RoleName
 from app.business.supervisor import count_load
-from app.business.user import Department, Lecturer, User
+from app.business.user import Lecturer, User
 from app.data.form import FormDB
 from app.data.home import HomeDB
 from app.data.period import EnrollmentDB, PeriodDB
 from app.data.remuneration import RegulationDB
-from app.data.user import DepartmentDB
 
 router = APIRouter(tags=["Trang chủ"])
 STAFF = (RoleName.ADMIN, RoleName.DEAN, RoleName.SECRETARY)
@@ -243,8 +242,3 @@ def read_home(user: UserDep, session: SessionDep) -> Home:
     )
     fill_student(home, user, period, session)
     return home
-
-
-@router.get("/departments", response_model=list[DepartmentOut])
-def read_departments(user: UserDep, session: SessionDep) -> list[Department]:
-    return list(DepartmentDB(session).read_list())

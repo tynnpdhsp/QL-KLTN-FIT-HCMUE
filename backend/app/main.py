@@ -5,20 +5,26 @@ from fastapi.responses import JSONResponse
 from app.api import (
     auth,
     ballots,
+    catalogs,
     forms,
     home,
     outlines,
     periods,
+    profile,
     registrations,
     remuneration,
     theses,
     topics,
+    users,
 )
 from app.business.errors import BusinessError
 
 ROUTERS = (
     auth,
+    profile,
     home,
+    users,
+    catalogs,
     periods,
     topics,
     registrations,

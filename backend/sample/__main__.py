@@ -1,29 +1,17 @@
 import shutil
 import sys
 
-from sqlalchemy import inspect, select
-
-from app.business.user import User
-from app.config import ROOT, settings
-from app.infrastructure.database import SessionLocal, engine
+from app.config import settings
+from app.infrastructure.database import SessionLocal, create_tables, run_sql
+from app.setup import is_loaded
 from sample.load import load
 from sample.people import PASSWORD
 
 
 def reset() -> None:
-    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
-        database = connection.connection.driver_connection
-        database.execute("DROP SCHEMA public CASCADE")
-        database.execute("CREATE SCHEMA public")
-        for name in ("schema.sql", "constraints.sql"):
-            database.execute((ROOT / "database" / name).read_text(encoding="utf-8"))
+    run_sql("DROP SCHEMA public CASCADE", "CREATE SCHEMA public")
+    create_tables()
     shutil.rmtree(settings.storage_dir, ignore_errors=True)
-
-
-def is_loaded() -> bool:
-    with engine.connect() as connection:
-        found = inspect(connection).has_table(User.__tablename__)
-        return found and connection.scalar(select(User.id).limit(1)) is not None
 
 
 if __name__ == "__main__":
@@ -33,4 +21,4 @@ if __name__ == "__main__":
         reset()
         with SessionLocal.begin() as session:
             load(session)
-        print(f"Đã nạp dữ liệu mẫu. Mọi tài khoản có mật khẩu {PASSWORD}")
+        print(f"Đã nạp dữ liệu mẫu. Mật khẩu của các tài khoản là {PASSWORD}")

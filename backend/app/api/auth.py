@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import COOKIE, SessionDep, UserDep
-from app.api.schemas import DepartmentOut, Out
+from app.api.schemas import CategoryOut, Out
 from app.business.council import GradingCouncil
 from app.business.errors import TooMany, Unauthorized
 from app.business.outline import Outline
@@ -14,6 +14,7 @@ from app.config import settings
 from app.data.council import CouncilDB
 from app.data.form import FormDB
 from app.data.home import HomeDB
+from app.data.log import EmailDB
 from app.data.period import PeriodDB
 from app.data.user import UserDB
 from app.infrastructure import security
@@ -25,6 +26,27 @@ guard = security.LoginGuard()
 class Login(BaseModel):
     email: str
     password: str
+
+
+class ForgotIn(BaseModel):
+    email: str
+
+
+class LinkIn(BaseModel):
+    token: str
+
+
+class PasswordIn(BaseModel):
+    password: str
+
+
+class LinkPasswordIn(LinkIn, PasswordIn):
+    pass
+
+
+class OwnerOut(Out):
+    name: str
+    email: str
 
 
 class PeriodBrief(Out):
@@ -42,7 +64,7 @@ class Me(BaseModel):
     name: str
     email: str
     roles: list[str]
-    department: DepartmentOut | None
+    department: CategoryOut | None
     period: PeriodBrief | None
     duties: Duties
     waiting: dict[str, int]
@@ -81,7 +103,7 @@ def describe(user: User, session: Session) -> Me:
         name=user.name,
         email=user.email,
         roles=[role.name for role in user.roles],
-        department=DepartmentOut.model_validate(department) if department else None,
+        department=CategoryOut.model_validate(department) if department else None,
         period=PeriodBrief.model_validate(period) if period else None,
         duties=duties,
         waiting=count_waiting(user, period, session) if period else {},
@@ -113,6 +135,29 @@ def login(body: Login, response: Response, session: SessionDep) -> Me:
 @router.post("/logout", status_code=204)
 def logout(response: Response) -> None:
     response.delete_cookie(COOKIE)
+
+
+@router.post("/forgot", status_code=204)
+def forgot_password(body: ForgotIn, session: SessionDep) -> None:
+    User.forgot(UserDB(session), EmailDB(session), body.email)
+
+
+@router.post("/link")
+def read_link(body: LinkIn, session: SessionDep) -> OwnerOut:
+    return OwnerOut.model_validate(User.read_link(UserDB(session), body.token))
+
+
+@router.post("/password", status_code=204)
+def set_password(body: LinkPasswordIn, session: SessionDep) -> None:
+    users = UserDB(session)
+    user = User.read_link(users, body.token)
+    user.set_password(users, body.password)
+    guard.clear(user.email.lower())
+
+
+@router.put("/password", status_code=204)
+def change_password(body: PasswordIn, user: UserDep, session: SessionDep) -> None:
+    user.set_password(UserDB(session), body.password)
 
 
 @router.get("/me")

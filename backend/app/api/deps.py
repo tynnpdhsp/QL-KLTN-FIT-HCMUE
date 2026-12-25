@@ -5,7 +5,7 @@ from fastapi import Cookie, Depends
 from sqlalchemy.orm import Session
 
 from app.business.errors import Forbidden, Unauthorized
-from app.business.status import RoleName, UserStatus
+from app.business.status import RoleName
 from app.business.user import User
 from app.data.user import UserDB
 from app.infrastructure import security
@@ -26,8 +26,8 @@ def get_user(
     session: SessionDep, token: Annotated[str | None, Cookie(alias=COOKIE)] = None
 ) -> User:
     user_id = security.read_token(token) if token else None
-    user = UserDB(session).read(user_id) if user_id else None
-    if user is None or user.status == UserStatus.LOCKED:
+    user = UserDB(session).find(user_id) if user_id else None
+    if user is None or user.is_locked():
         raise Unauthorized("Bạn cần đăng nhập.")
     return user
 
@@ -42,3 +42,6 @@ def require(*roles: RoleName) -> Callable[[User], User]:
         return user
 
     return check
+
+
+AdminDep = Annotated[User, Depends(require(RoleName.ADMIN))]

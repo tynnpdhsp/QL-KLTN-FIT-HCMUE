@@ -1,12 +1,5 @@
 PASSWORD = "Kltn@2026"
 
-DEPARTMENTS = (
-    "Khoa học Máy tính",
-    "Hệ thống Thông tin và Mạng Truyền thông",
-    "Phương pháp Giảng dạy Tin học",
-    "Công nghệ Giáo dục",
-)
-MAJORS = ("Sư phạm Tin học", "Công nghệ Thông tin", "Công nghệ Giáo dục")
 WORKPLACE = "Khoa Công nghệ Thông tin, Trường Đại học Sư phạm Thành phố Hồ Chí Minh"
 QUOTAS = {"Thạc sĩ": 3, "Tiến sĩ": 5, "Phó giáo sư": 9, "Giáo sư": 12}
 
@@ -28,7 +21,9 @@ LECTURERS = {
     "gv04": ("Đặng Ngọc Lan", None, "Tiến sĩ", 3),
     "gv05": ("Bùi Đức Trí", None, "Thạc sĩ", 0),
     "gv06": ("Hoàng Kim Yến", None, "Tiến sĩ", 1),
+    "gv07": ("Lâm Thế Vinh", None, "Thạc sĩ", None),
 }
+OUTSIDE = "Công ty Cổ phần Phần mềm Sao Mai"
 
 STUDENTS = (
     "Nguyễn Hoàng An",
@@ -49,7 +44,10 @@ STUDENTS = (
     "Phan Nhật Quang",
     "Tạ Thanh Tâm",
     "Vũ Đức Thắng",
+    "Lương Ngọc Bích",
+    "Châu Minh Khôi",
 )
+NEW_STUDENT = "sv20"
 
 OLD_STUDENTS = (
     "Nguyễn Thị Kim Chi",

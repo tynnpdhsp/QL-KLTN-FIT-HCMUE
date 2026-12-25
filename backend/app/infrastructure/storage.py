@@ -21,7 +21,9 @@ MAGIC = {
     "png": b"\x89PNG\r\n\x1a\n",
     "jpg": b"\xff\xd8\xff",
     "docx": b"PK\x03\x04",
+    "xlsx": b"PK\x03\x04",
 }
+PARTS = {"docx": "word/document.xml", "xlsx": "xl/workbook.xml"}
 
 
 def extension_of(name: str | None) -> str:
@@ -35,11 +37,11 @@ def is_genuine(upload: UploadFile, kind: str) -> bool:
     upload.file.seek(0)
     if not head.startswith(MAGIC[kind]):
         return False
-    if kind != "docx":
+    if kind not in PARTS:
         return True
     try:
         with ZipFile(upload.file) as archive:
-            return "word/document.xml" in archive.namelist()
+            return PARTS[kind] in archive.namelist()
     except BadZipFile:
         return False
     finally:
@@ -57,7 +59,7 @@ def is_signature(image: str) -> bool:
     return size is not None and size.px_width > 0 and size.px_height > 0
 
 
-def save(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:
+def read(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> tuple[bytes, str]:
     kinds = list(kinds)
     kind = extension_of(upload.filename)
     if kind not in kinds or not is_genuine(upload, kind):
@@ -66,7 +68,11 @@ def save(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:
     data = upload.file.read(max_mb * MB + 1)
     if len(data) > max_mb * MB:
         raise Invalid(f"Tệp lớn hơn giới hạn {max_mb} MB của đợt.")
-    return save_bytes(data, kind)
+    return data, kind
+
+
+def save(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:
+    return save_bytes(*read(upload, kinds, max_mb))
 
 
 def save_signature(image: str) -> str:

@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep, require
-from app.api.schemas import DepartmentOut, Out
+from app.api.schemas import CategoryOut, Out
 from app.business.errors import Forbidden
 from app.business.status import RoleName
 from app.business.topic import Topic
@@ -63,7 +63,7 @@ class TopicOut(Out):
     status: str
     comment: str | None
     taken: bool = False
-    department: DepartmentOut
+    department: CategoryOut
     lecturer: LecturerOut
     student: StudentOut | None
 

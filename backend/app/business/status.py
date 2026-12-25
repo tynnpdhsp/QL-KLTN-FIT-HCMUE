@@ -16,6 +16,16 @@ class UserStatus(StrEnum):
     LOCKED = "Đã khóa"
 
 
+class Degree(StrEnum):
+    MASTER = "Thạc sĩ"
+    DOCTOR = "Tiến sĩ"
+
+
+class Title(StrEnum):
+    ASSOCIATE = "Phó giáo sư"
+    PROFESSOR = "Giáo sư"
+
+
 class TopicStatus(StrEnum):
     WAITING = "Chờ duyệt"
     APPROVED = "Đã duyệt"

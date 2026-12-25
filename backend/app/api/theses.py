@@ -1,25 +1,23 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, UploadFile
+from fastapi import APIRouter, Form, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, NaiveDatetime
 from sqlalchemy.orm import Session
 
-from app.api.deps import SessionDep, UserDep, require
+from app.api.deps import AdminDep, SessionDep, UserDep
 from app.api.registrations import EnrollmentDep
 from app.api.schemas import Out
 from app.business.errors import Forbidden, Missing
 from app.business.period import Deadline, Enrollment
-from app.business.status import DeadlineName, RoleName
+from app.business.status import DeadlineName
 from app.business.thesis import Thesis
-from app.business.user import User
 from app.data.period import DeadlineDB, RoundDB
 from app.data.thesis import ThesisDB
 from app.infrastructure import storage
 
 router = APIRouter(prefix="/theses", tags=["Khóa luận"])
-AdminDep = Annotated[User, Depends(require(RoleName.ADMIN))]
 
 
 class DueOut(BaseModel):

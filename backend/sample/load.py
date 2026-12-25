@@ -32,10 +32,11 @@ from app.business.status import (
 from app.business.supervisor import Supervisor
 from app.business.thesis import ScanResult, Thesis
 from app.business.topic import Topic
-from app.business.user import Department, Lecturer, Major, Role, Student, User
-from app.data.user import UserDB
+from app.business.user import NO_PASSWORD, Lecturer, Student, User
+from app.data.user import DepartmentDB, MajorDB, UserDB
 from app.infrastructure import storage
 from app.infrastructure.security import hash_password
+from app.setup import add_catalogs
 from sample import people, topics
 
 FILES = Path(__file__).parent / "files"
@@ -119,9 +120,10 @@ class Loader:
         self.load_current_period()
 
     def load_people(self) -> None:
-        roles = {name: self.add(Role(name=name)) for name in RoleName}
-        self.departments = [self.add(Department(name=name)) for name in people.DEPARTMENTS]
-        self.majors = [self.add(Major(name=name)) for name in people.MAJORS]
+        add_catalogs(self.session)
+        roles = {role.name: role for role in UserDB(self.session).read_roles(RoleName)}
+        departments = DepartmentDB(self.session).read_list()
+        majors = MajorDB(self.session).read_list()
         regulation = Regulation(
             max_paid_topics=5, pass_score=Decimal("4.0"), effective_on=date(2025, 9, 1)
         )
@@ -145,8 +147,8 @@ class Loader:
                     roles=[roles[item] for item in names],
                     title=title,
                     degree=degree,
-                    workplace=people.WORKPLACE,
-                    department=self.departments[department],
+                    workplace=people.OUTSIDE if department is None else people.WORKPLACE,
+                    department=None if department is None else departments[department],
                 )
             )
         for prefix, names, course in (
@@ -165,7 +167,7 @@ class Loader:
                         course=str(course),
                         class_name=f"{course}.01.CNTT{'ABC'[index % 3]}",
                         program="Chính quy",
-                        major=self.majors[1 if index % 4 else 0],
+                        major=majors[1 if index % 4 else 0],
                     )
                 )
 
@@ -175,7 +177,7 @@ class Loader:
             "email": f"{account}@fit.test",
             "phone": f"09000000{index:02}",
             "address": "280 An Dương Vương, Thành phố Hồ Chí Minh",
-            "password_hash": self.password,
+            "password_hash": NO_PASSWORD if account == people.NEW_STUDENT else self.password,
             "status": UserStatus.ACTIVE,
         }
 
