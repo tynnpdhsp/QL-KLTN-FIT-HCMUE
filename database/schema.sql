@@ -1,5 +1,5 @@
 -- Mô hình dữ liệu quan hệ của Hệ thống quản lý khóa luận tốt nghiệp tại FIT-HCMUE (tiểu luận, mục 3.2.1).
--- Sinh tự động từ Cong_cu/du_lieu_mo_hinh_quan_he.py, không sửa tay. Hệ quản trị: PostgreSQL 16.
+-- Hệ quản trị cơ sở dữ liệu: PostgreSQL 16.
 
 CREATE TABLE "Người dùng" (
     "mã người dùng" integer GENERATED ALWAYS AS IDENTITY,
