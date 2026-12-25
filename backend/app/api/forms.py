@@ -1,5 +1,5 @@
 from base64 import b64encode
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -11,7 +11,6 @@ from pydantic import BaseModel
 from sqlalchemy import inspect
 
 from app.api.deps import SessionDep, UserDep, require
-from app.api.schemas import Out
 from app.business.ballot import BallotMinutes
 from app.business.council import CouncilMember
 from app.business.errors import Forbidden, Missing
@@ -73,9 +72,9 @@ class TopicOut(BaseModel):
     department: str
 
 
-class GuideOut(Out):
+class GuideOut(BaseModel):
     name: str
-    role: str = ""
+    role: str
     degree: str | None
     workplace: str | None
     address: str | None
@@ -125,28 +124,8 @@ def read_form(form_id: int, user: UserDep, session: SessionDep) -> ApprovalForm:
 FormDep = Annotated[ApprovalForm, Depends(read_form)]
 
 
-def show_student(form: ApprovalForm) -> StudentOut:
-    student = form.enrollment.student
-    return StudentOut(
-        name=student.name,
-        code=student.code,
-        birthday=student.birthday,
-        birthplace=student.birthplace,
-        major=student.major.name,
-        address=student.address,
-        phone=student.phone,
-        email=student.email,
-    )
-
-
-def show_topic(form: ApprovalForm) -> TopicOut:
-    topic = form.chosen_topic
-    return TopicOut(
-        id=topic.id,
-        title=topic.title,
-        description=topic.description,
-        department=topic.department.name,
-    )
+def name_of(person: User, people: Mapping[str, str]) -> str:
+    return people.get(str(person.id), person.name)
 
 
 def read_signature(key: str) -> str | None:
@@ -163,7 +142,9 @@ def read_signatures(form: ApprovalForm) -> list[str | None]:
     return images + [None] * (len(form.levels()) + 1 - len(images))
 
 
-def show_levels(form: ApprovalForm, signatures: Sequence[str | None]) -> list[LevelOut]:
+def show_levels(
+    form: ApprovalForm, signatures: Sequence[str | None], people: Mapping[str, str]
+) -> list[LevelOut]:
     levels = []
     approvals = form.current_approvals()
     for index, level in enumerate(form.levels()):
@@ -173,7 +154,7 @@ def show_levels(form: ApprovalForm, signatures: Sequence[str | None]) -> list[Le
                 LevelOut(
                     name=level,
                     state="agreed" if given.result == ApprovalResult.AGREED else "rejected",
-                    person=given.person.name,
+                    person=name_of(given.person, people),
                     comment=given.comment,
                     at=given.at,
                     signature=signatures[index],
@@ -205,13 +186,15 @@ def show_outline(form: Outline, forms: FormDB) -> dict[str, object]:
     }
 
 
-def show_minutes(form: OutlineMinutes) -> dict[str, object]:
+def show_minutes(form: OutlineMinutes, people: Mapping[str, str]) -> dict[str, object]:
     council = form.outline.council
     return {
         "outline_id": form.outline_id or form.outline.id,
         "meets_at": council.meets_at if council else None,
         "place": council.place if council else None,
-        "members": [{"name": item.lecturer.name, "duty": item.duty} for item in form.members()],
+        "members": [
+            {"name": name_of(item.lecturer, people), "duty": item.duty} for item in form.members()
+        ],
         "progress": form.progress,
         "title_opinion": form.title_opinion,
         "content_opinion": form.content_opinion,
@@ -224,14 +207,14 @@ def show_words(score: Decimal | None) -> str | None:
     return None if score is None else spell_score(score)
 
 
-def show_ballots(form: BallotMinutes) -> dict[str, object]:
+def show_ballots(form: BallotMinutes, people: Mapping[str, str]) -> dict[str, object]:
     council, given = form.council, {item.member_id: item for item in form.ballots}
 
     def show_ballot(member: CouncilMember) -> dict[str, object]:
         ballot = given.get(member.id)
         return {
             "member_id": member.id,
-            "name": member.lecturer.name,
+            "name": name_of(member.lecturer, people),
             "duty": member.duty,
             "ballot_duty": member.ballot_duty,
             "score": float(ballot.score) if ballot and ballot.score is not None else None,
@@ -253,7 +236,7 @@ def show_ballots(form: BallotMinutes) -> dict[str, object]:
     }
 
 
-def show_content(form: ApprovalForm, forms: FormDB) -> dict[str, object]:
+def show_content(form: ApprovalForm, forms: FormDB, people: Mapping[str, str]) -> dict[str, object]:
     if isinstance(form, Registration):
         return {
             "transcript": form.transcript is not None,
@@ -262,12 +245,14 @@ def show_content(form: ApprovalForm, forms: FormDB) -> dict[str, object]:
     if isinstance(form, Outline):
         return show_outline(form, forms)
     if isinstance(form, OutlineMinutes):
-        return show_minutes(form)
-    return show_ballots(form) if isinstance(form, BallotMinutes) else {}
+        return show_minutes(form, people)
+    return show_ballots(form, people) if isinstance(form, BallotMinutes) else {}
 
 
 def show_form(form: ApprovalForm, user: User, forms: FormDB) -> FormOut:
     author, *approvers = read_signatures(form)
+    facts = form.facts()
+    people = facts["people"]
     return FormOut(
         id=form.id,
         kind=inspect(form).mapper.polymorphic_identity,
@@ -277,18 +262,15 @@ def show_form(form: ApprovalForm, user: User, forms: FormDB) -> FormOut:
         created_on=form.created_on,
         submitted_at=form.submitted_at,
         signature=author,
-        student=show_student(form),
-        topic=show_topic(form),
-        supervisors=[
-            GuideOut.model_validate(guide).model_copy(update={"role": role})
-            for role, guide in form.guides().items()
-        ],
-        levels=show_levels(form, approvers),
+        student=StudentOut.model_validate(facts["student"]),
+        topic=TopicOut.model_validate(facts["topic"]),
+        supervisors=[GuideOut.model_validate(guide) for guide in facts["supervisors"]],
+        levels=show_levels(form, approvers, people),
         files=[
             FileOut(key=key, name=name + Path(stored).suffix)
             for key, (stored, name) in form.files().items()
         ],
-        content=show_content(form, forms),
+        content=show_content(form, forms, people),
         can_approve=form.waits_for(user, forms.users),
     )
 

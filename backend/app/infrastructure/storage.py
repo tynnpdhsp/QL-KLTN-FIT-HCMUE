@@ -1,5 +1,6 @@
+import json
 from base64 import b64decode
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
@@ -79,6 +80,19 @@ def save_bytes(data: bytes, extension: str) -> str:
     key = f"{uuid4().hex}.{extension}"
     (settings.storage_dir / key).write_bytes(data)
     return key
+
+
+def facts_path(key: str) -> Path:
+    return (settings.storage_dir / Path(key).name).with_suffix(".json")
+
+
+def keep_facts(key: str, facts: Mapping[str, object]) -> None:
+    facts_path(key).write_text(json.dumps(facts, ensure_ascii=False), encoding="utf-8")
+
+
+def read_facts(key: str) -> dict[str, object] | None:
+    path = facts_path(key)
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
 def path_of(key: str) -> Path:

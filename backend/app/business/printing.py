@@ -10,8 +10,11 @@ from app.business.user import Lecturer, Student
 
 if TYPE_CHECKING:
     from app.business.council import Council, GradingCouncil
+    from app.business.form import ApprovalForm
 
 BLANK = "……"
+STUDENT_FACTS = ("name", "code", "birthplace", "address", "phone", "email")
+GUIDE_FACTS = ("name", "degree", "workplace", "address", "phone", "email")
 DIGITS = ("không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười")
 
 
@@ -43,6 +46,29 @@ def print_guides(guides: Iterable[Lecturer]) -> dict[str, str]:
     people = list(guides)
     fields = ("name", "workplace", "address", "phone", "email")
     return {field: together(getattr(person, field) for person in people) for field in fields}
+
+
+def describe(form: ApprovalForm) -> dict[str, object]:
+    student, topic = form.enrollment.student, form.chosen_topic
+    people = [item.person for item in form.approvals] + [item.lecturer for item in form.members()]
+    return {
+        "student": {
+            **{name: getattr(student, name) for name in STUDENT_FACTS},
+            "birthday": student.birthday.isoformat() if student.birthday else None,
+            "major": student.major.name,
+        },
+        "topic": {
+            "id": topic.id,
+            "title": topic.title,
+            "description": topic.description,
+            "department": topic.department.name,
+        },
+        "supervisors": [
+            {"role": role, **{name: getattr(guide, name) for name in GUIDE_FACTS}}
+            for role, guide in form.guides().items()
+        ],
+        "people": {str(person.id): person.name for person in people},
+    }
 
 
 def print_time(at: datetime | None) -> str:

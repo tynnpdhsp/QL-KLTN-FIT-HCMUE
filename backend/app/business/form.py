@@ -12,7 +12,7 @@ from app.business.base import Base, kind_of
 from app.business.clock import now
 from app.business.errors import Invalid, Refused
 from app.business.log import ActivityLog, Email
-from app.business.printing import print_guides, print_student, spell
+from app.business.printing import describe, print_guides, print_student, spell
 from app.business.status import (
     WAITING_PREFIX,
     ApprovalResult,
@@ -27,6 +27,7 @@ from app.config import settings
 from app.infrastructure import documents, storage
 
 if TYPE_CHECKING:
+    from app.business.council import CouncilMember
     from app.business.period import Enrollment, Period
     from app.business.topic import Topic
     from app.data.form import FormDB
@@ -142,6 +143,18 @@ class ApprovalForm(Form):
 
     def guides(self) -> dict[SupervisorRole, Lecturer]:
         return {SupervisorRole(item.role): item.lecturer for item in self.enrollment.supervisors}
+
+    def members(self) -> Sequence[CouncilMember]:
+        return []
+
+    def facts(self) -> dict[str, object]:
+        kept = storage.read_facts(self.completed_file) if self.completed_file else None
+        return kept or describe(self)
+
+    def keep_print(self) -> None:
+        super().keep_print()
+        if self.completed_file:
+            storage.keep_facts(self.completed_file, describe(self))
 
     def visible_to(self, user: User) -> bool:
         is_author = user.id == self.author_id
