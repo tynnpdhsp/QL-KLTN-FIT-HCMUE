@@ -52,6 +52,8 @@ CHOSEN = {
     16: ("gv04", "Xây dựng khóa học trực tuyến về kỹ năng số"),
     17: ("gv01", "Phát hiện gian lận trong thi trực tuyến"),
     18: ("gv02", "Hệ thống theo dõi năng lượng của tòa nhà"),
+    21: ("gv03", "Thiết kế hệ thống bài tập lập trình tự chấm cho học sinh lớp 10"),
+    22: ("gv02", "Xây dựng ứng dụng đặt chỗ phòng tự học"),
 }
 OLD = {
     1: ("gv01", "Tìm kiếm ngữ nghĩa trên kho tài liệu của khoa"),

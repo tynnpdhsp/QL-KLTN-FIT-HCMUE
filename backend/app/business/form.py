@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -39,6 +40,15 @@ KINDS = {
     "Biên bản thông qua đề cương": "outline_minutes",
     "Biên bản kiểm phiếu": "ballot_minutes",
 }
+
+
+@dataclass(frozen=True)
+class Opinion:
+    agree: bool
+    comment: str | None = None
+    signature: str | None = None
+    capable: bool = False
+    invited: Lecturer | None = None
 
 
 class Form(Base):
@@ -130,6 +140,12 @@ class ApprovalForm(Form):
     def levels(self) -> list[Level]:
         raise NotImplementedError
 
+    def note_of(self, level: Level) -> str | None:
+        return None
+
+    def news_for(self, level: Level) -> str:
+        return ""
+
     def approvers(self, level: Level, users: UserDB) -> Sequence[User]:
         if level == Level.DEPARTMENT:
             return users.read_heads(self.chosen_topic.department)
@@ -168,6 +184,12 @@ class ApprovalForm(Form):
             or (heads and user.department_id == self.chosen_topic.department_id)
         )
 
+    def answers(self) -> list[Approval]:
+        signers = [item.person_id for item in sorted(self.signatures, key=lambda item: item.id)]
+        count = signers[::-1].index(self.author_id) if self.author_id in signers else 0
+        made = sorted(self.approvals, key=lambda item: item.id)
+        return made[len(made) - count :]
+
     def current_approvals(self) -> list[Approval]:
         made = sorted(self.approvals, key=lambda item: item.id)
         latest = {item.level: item for item in made}
@@ -181,7 +203,8 @@ class ApprovalForm(Form):
 
     def current_signatures(self) -> list[Signature]:
         made = sorted(self.signatures, key=lambda item: item.id)
-        return made[-len(self.current_approvals()) - 1 :]
+        own = [item for item in made if item.person_id == self.author_id]
+        return own[-1:] + made[len(made) - len(self.current_approvals()) :]
 
     def opinions(self, *levels: Level) -> list[dict[str, str]]:
         given = zip(
@@ -189,7 +212,9 @@ class ApprovalForm(Form):
         )
         return [
             {
-                "comment": approval.comment or "Đồng ý.",
+                "comment": "\n".join(
+                    filter(None, (approval.comment or "Đồng ý.", self.note_of(level)))
+                ),
                 "signature": signature.image,
                 "name": approval.person.name,
             }
@@ -227,39 +252,37 @@ class ApprovalForm(Form):
         self.wait_for(forms, self.levels()[0])
         forms.update(self)
 
-    def confirm(
-        self,
-        forms: FormDB,
-        person: User,
-        agree: bool,
-        comment: str | None,
-        signature: str | None,
-    ) -> None:
+    def confirm(self, forms: FormDB, person: User, opinion: Opinion) -> None:
         self.enrollment.period.check_open()
         forms.lock(self)
         level = self.waiting_level
         if level is None or not self.waits_for(person, forms.users):
             raise Refused("Mẫu này không còn chờ bạn xác nhận.")
-        comment = (comment or "").strip() or None
-        if not agree and comment is None:
+        comment = (opinion.comment or "").strip() or None
+        if not opinion.agree and comment is None:
             raise Invalid("Hãy nhập ý kiến khi không đồng ý.")
-        self.sign(forms, person, signature)
+        self.consider(level, opinion)
+        self.sign(forms, person, opinion.signature)
         approval = Approval(
             level=self.levels().index(level) + 1,
-            result=ApprovalResult.AGREED if agree else ApprovalResult.REJECTED,
+            result=ApprovalResult.AGREED if opinion.agree else ApprovalResult.REJECTED,
             comment=comment,
             at=now(),
             person=person,
         )
         forms.add_approval(self, approval)
-        content = f"{self.CODE}. {self.label}. {level}: {approval.result}. {approval.opinion}"
-        ActivityLog.write(forms.logs, person, "Xác nhận mẫu", content.strip())
-        if agree:
+        parts = (f"{level}: {approval.result}.", approval.opinion, self.note_of(level))
+        content = " ".join(filter(None, (f"{self.CODE}. {self.label}.", *parts)))
+        ActivityLog.write(forms.logs, person, "Xác nhận mẫu", content)
+        if opinion.agree:
             self.pass_on(forms, level, person)
         else:
-            self.send_back(forms)
+            self.send_back(forms, level)
         forms.update(self)
         self.tell_author(forms, level, approval)
+
+    def consider(self, level: Level, opinion: Opinion) -> None:
+        pass
 
     def pass_on(self, forms: FormDB, level: Level, person: User) -> None:
         following = self.levels()[self.levels().index(level) + 1 :]
@@ -268,24 +291,31 @@ class ApprovalForm(Form):
         else:
             self.complete(forms)
 
-    def send_back(self, forms: FormDB) -> None:
+    def send_back(self, forms: FormDB, level: Level) -> None:
         self.status = FormStatus.REJECTED
 
     def wait_for(self, forms: FormDB, level: Level) -> None:
         self.status = waiting(level)
         student = self.enrollment.student
         text = (
-            f"{self.NAME} của SV {student.name}, {student.code}, đang chờ xác nhận ở cấp {level}. "
-            f"Đề tài: {self.chosen_topic.title}."
+            f"{self.news_for(level)}{self.NAME} của SV {student.name}, {student.code}, "
+            f"đang chờ xác nhận ở cấp {level}. Đề tài: {self.chosen_topic.title}."
         )
         for person in self.approvers(level, forms.users):
             subject = f"Mẫu chờ xác nhận: {self.label}"
             self.mail(forms, person, subject, text, f"/approvals/{self.id}")
 
+    def next_step(self, approval: Approval) -> str:
+        if self.status == FormStatus.DONE:
+            return "Mẫu đã hoàn thành."
+        if self.status == FormStatus.REJECTED:
+            return "Bạn sửa rồi gửi lại."
+        if approval.result == ApprovalResult.REJECTED:
+            return f"Mẫu trở lại {self.waiting_level}, bạn không phải gửi lại."
+        return f"Cấp tiếp theo là {self.waiting_level}."
+
     def tell_author(self, forms: FormDB, level: Level, approval: Approval) -> None:
-        result = approval.result.lower()
-        steps = {FormStatus.DONE: "Mẫu đã hoàn thành.", FormStatus.REJECTED: "Bạn sửa rồi gửi lại."}
-        step = steps.get(self.status, f"Cấp tiếp theo là {self.waiting_level}.")
+        result, step = approval.result.lower(), self.next_step(approval)
         text = f"{level} {result} với {self.NAME.lower()} của bạn. {step}\n{approval.opinion}"
         self.mail(forms, self.author, f"{self.NAME}: {level} {result}", text.strip(), self.page)
 

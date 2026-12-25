@@ -12,7 +12,7 @@ from app.business.supervisor import Supervisor
 from app.data.form import FormDB
 from app.data.period import DeadlineDB, EnrollmentDB, PeriodDB
 from app.data.user import UserDB
-from tests.test_forms import confirm, states, waiting_of
+from tests.test_forms import confirm, outline_waiting, states, waiting_of
 from tests.test_topics import refused
 
 MINE = "/api/outlines/mine"
@@ -171,7 +171,7 @@ def test_sending_stops_at_the_deadline(client_as, session, sample_file, ink, at)
 
 
 def test_returned_outline_is_changed_and_sent_again(client_as, session, ink):
-    [item] = waiting_of(client_as("gv02"))
+    item = outline_waiting(client_as("gv02"))
     confirm(client_as("gv02"), item["id"], ink, agree=False, comment="Kế hoạch còn sơ sài.")
     student = client_as("sv09")
     form = student.put(MINE, json=PLAN).json()

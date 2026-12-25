@@ -7,13 +7,10 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep, UserDep
 from app.api.schemas import Out
-from app.business.clock import today
-from app.business.errors import Missing
 from app.business.period import Deadline, Enrollment, Period
 from app.business.progress import FINISHED, Progress, count_steps
-from app.business.remuneration import Regulation
 from app.business.status import RoleName
-from app.business.supervisor import count_load
+from app.business.supervisor import count_load, find_quota
 from app.business.user import Lecturer, User
 from app.data.form import FormDB
 from app.data.home import HomeDB
@@ -103,11 +100,7 @@ def waiting_card(user: User, period: Period, session: Session) -> Card:
 
 
 def guided_card(lecturer: Lecturer, guided: Sequence[Enrollment], session: Session) -> Card:
-    note = "trong đợt này"
-    try:
-        quota = Regulation.search(RegulationDB(session), today()).quota_of(lecturer)
-    except Missing:
-        quota = None
+    note, quota = "trong đợt này", find_quota(RegulationDB(session), lecturer)
     if quota:
         load = f"{count_load(guided):.1f}".replace(".", ",").removesuffix(",0")
         note = f"tính {load} trên mức tối đa {quota} SV"

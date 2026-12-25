@@ -61,7 +61,16 @@ OLD_DATES = (
     date(2026, 7, 15),
     date(2026, 8, 31),
 )
-DAYS_AGO = {3: 2, 4: 3, 5: 4, 6: 5, 7: 4, 8: 9, 9: 8, 10: 20, 11: 19}
+DAYS_AGO = {3: 2, 4: 3, 5: 4, 6: 5, 7: 4, 8: 9, 9: 8, 10: 20, 11: 19, 21: 4, 22: 2}
+ENROLLED = (*range(1, 19), 21, 22)
+INVITED = {17: "gv05", 21: "gv07"}
+STOPS = {
+    4: Level.MAIN_SUPERVISOR,
+    5: Level.DEPARTMENT,
+    6: Level.DEAN,
+    21: Level.SECOND_SUPERVISOR,
+    22: Level.MAIN_SUPERVISOR,
+}
 TASKS = (
     ("1 – 2", "Khảo sát hiện trạng, thu thập tài liệu", None),
     ("3 – 5", "Phân tích yêu cầu và thiết kế", None),
@@ -432,8 +441,8 @@ class Loader:
         latest = self.outline_council(period, self.meet(self.days_ago(1)), "bm02", "gv03", "gv06")
         done = self.outline_council(period, self.meet(self.days_ago(25)), "bm01", "gv05", "gv04")
 
-        for index in range(1, 19):
-            round_number = 2 if index == 18 else 1 if index > 11 else None
+        for index in ENROLLED:
+            round_number = 2 if index == 18 else 1 if 11 < index < 18 else None
             enrollment = self.enroll(f"sv{index:02}", period, round_number)
             started = timedelta(days=DAYS_AGO.get(index, 45), minutes=7 * index)
             self.clock = self.today - started
@@ -445,13 +454,12 @@ class Loader:
     def load_student(self, index: int, enrollment: Enrollment, council: OutlineCouncil) -> None:
         lecturer, title = topics.CHOSEN[index]
         topic = self.topic(enrollment.period, lecturer, title, topics.describe(title))
-        form = self.register(enrollment, topic, "gv05" if index == 17 else None)
-        stops = {4: Level.MAIN_SUPERVISOR, 5: Level.DEPARTMENT, 6: Level.DEAN}
+        form = self.register(enrollment, topic, INVITED.get(index))
         if index == 7:
             self.reject(form)
             return
-        self.agree(form, stops.get(index))
-        if index < 9:
+        self.agree(form, STOPS.get(index))
+        if index in STOPS or index < 9:
             return
         outline = self.outline(enrollment, council if index > 9 else None)
         self.agree(outline, Level.MAIN_SUPERVISOR if index == 9 else None)

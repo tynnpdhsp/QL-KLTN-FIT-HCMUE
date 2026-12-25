@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.business.remuneration import Regulation, RegulationQuota
 from app.data.period import PeriodDB
+from sample.load import ENROLLED
 from tests.test_forms import confirm, waiting_of
 from tests.test_outlines import RECORD, minutes_path
 from tests.test_registrations import form_of
@@ -14,9 +15,12 @@ def cards(client):
     return {card["label"]: card["value"] for card in client.get("/api/home").json()["cards"]}
 
 
-@pytest.mark.parametrize("account", ["gv01", "gv02", "bm01", "bm02", "bcnkhoa", "gv06"])
-def test_each_approver_has_one_waiting_form(client_as, account):
-    assert cards(client_as(account))["Mẫu chờ xác nhận"] == 1
+@pytest.mark.parametrize(
+    ("account", "count"),
+    [("gv01", 1), ("gv02", 2), ("gv07", 1), ("bm01", 1), ("bm02", 1), ("bcnkhoa", 1), ("gv06", 1)],
+)
+def test_each_approver_has_waiting_forms(client_as, account, count):
+    assert cards(client_as(account))["Mẫu chờ xác nhận"] == count
 
 
 def test_nobody_else_is_waited_for(client_as):
@@ -29,7 +33,7 @@ def test_department_sees_its_waiting_topics(client_as):
 
 
 def test_staff_cards(client_as):
-    expected = {"SV của đợt": 18, "Đề tài đã duyệt": 20, "Khóa luận đã nộp": 5}
+    expected = {"SV của đợt": len(ENROLLED), "Đề tài đã duyệt": 22, "Khóa luận đã nộp": 5}
     assert cards(client_as("quantri")) == expected
     assert cards(client_as("thukykhoa")) == expected
     assert cards(client_as("bcnkhoa")) == {"Mẫu chờ xác nhận": 1, **expected}
@@ -72,7 +76,7 @@ def bars(client, title):
 
 def test_charts_count_every_student_once(client_as):
     assert bars(client_as("bcnkhoa"), "Số SV theo bước") == {
-        "Đăng ký đề tài": 7,
+        "Đăng ký đề tài": 9,
         "Đề cương": 4,
         "Khóa luận": 4,
         "Bảo vệ": 2,
@@ -80,8 +84,9 @@ def test_charts_count_every_student_once(client_as):
     }
     assert bars(client_as("quantri"), "Số SV theo bộ môn phụ trách đề tài") == {
         "Khoa học Máy tính": 8,
-        "Hệ thống Thông tin và Mạng Truyền thông": 6,
+        "Hệ thống Thông tin và Mạng Truyền thông": 7,
         "Công nghệ Giáo dục": 2,
+        "Phương pháp Giảng dạy Tin học": 1,
     }
     department = bars(client_as("bm01"), "Số SV theo bước, đề tài của bộ môn")
     assert sum(department.values()) == 8
@@ -124,6 +129,8 @@ def test_deadline_locks_after_its_time(client_as, at):
         (16, "Hoàn thành", "Hoàn thành", "Đạt", "Chờ kết quả"),
         (17, "Hoàn thành", "Hoàn thành", "Đạt", "8,5 điểm"),
         (18, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
+        (21, "Chờ GVHD phụ", "Chưa nộp", "Chưa nộp", "Chưa có"),
+        (22, "Chờ GVHD chính", "Chưa nộp", "Chưa nộp", "Chưa có"),
     ],
 )
 def test_each_student_stops_at_one_step(client_as, number, registration, outline, thesis, defence):

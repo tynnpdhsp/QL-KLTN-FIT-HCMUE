@@ -5,6 +5,7 @@ from app.business.form import Form
 from app.business.period import Enrollment
 from app.data.period import PeriodDB
 from app.data.user import UserDB
+from sample.load import ENROLLED
 from tests.test_registrations import attach, form_of
 from tests.test_topics import refused
 
@@ -40,7 +41,7 @@ def remove(admin, session, path, account):
 
 def test_list_tells_how_far_each_registration_is(admin, path):
     listed = admin.get(path).json()
-    assert len(listed) == 18
+    assert len(listed) == len(ENROLLED)
     assert [item["code"] for item in listed] == sorted(item["code"] for item in listed)
     assert listed[0] == {
         "id": listed[0]["id"],
@@ -77,7 +78,7 @@ def test_students_join_the_period(admin, client_as, session, path):
 
 def test_nobody_joins_twice(admin, session, path):
     refused(add(admin, session, path, "sv01"), 409, "SV đã có trong đợt.")
-    assert len(admin.get(path).json()) == 18
+    assert len(admin.get(path).json()) == len(ENROLLED)
 
 
 def test_only_students_can_join(admin, session, path):
@@ -106,7 +107,7 @@ def test_unsent_draft_goes_with_the_student(admin, session, path):
 @pytest.mark.parametrize("account", ["sv04", "sv07", "sv08", "sv17"])
 def test_student_who_has_registered_stays(admin, session, path, account):
     refused(remove(admin, session, path, account), 409, SENT)
-    assert len(admin.get(path).json()) == 18
+    assert len(admin.get(path).json()) == len(ENROLLED)
 
 
 def test_sending_the_form_closes_the_way_out(admin, client_as, session, path, sample_file, ink):

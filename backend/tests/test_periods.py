@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from app.business.log import ActivityLog, Email
 from app.data.period import PeriodDB
+from sample.load import ENROLLED
 
 ENDED = "Đợt khóa luận đã kết thúc nên không sửa được."
 TAKEN = "Năm học này đã có đợt khóa luận."
@@ -164,8 +165,8 @@ def test_changing_a_deadline_emails_every_student_and_is_logged(admin, session):
     assert (reply.json()["due_at"], reply.json()["locked"]) == ("2027-03-05T17:00:00", False)
 
     emails = session.scalars(select(Email)).all()
-    assert len(emails) == 18
-    assert len({email.recipient_id for email in emails}) == 18
+    assert len(emails) == len(ENROLLED)
+    assert len({email.recipient_id for email in emails}) == len(ENROLLED)
     assert {email.subject for email in emails} == {"Hạn nộp: Nộp khóa luận"}
     change = f"từ {datetime.fromisoformat(old):%H:%M %d/%m/%Y} thành 17:00 05/03/2027"
     assert emails[0].body.startswith(f"Chào {emails[0].recipient.name},")

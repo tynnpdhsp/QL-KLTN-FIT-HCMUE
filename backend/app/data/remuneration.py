@@ -13,14 +13,17 @@ class RegulationDB:
     def __init__(self, session: Session) -> None:
         self.session = session
 
-    def read(self, day: date) -> Regulation:
+    def find(self, day: date) -> Regulation | None:
         query = (
             select(Regulation)
             .where(Regulation.effective_on <= day)
             .order_by(Regulation.effective_on.desc(), Regulation.id.desc())
             .limit(1)
         )
-        regulation = self.session.scalars(query).one_or_none()
+        return self.session.scalars(query).one_or_none()
+
+    def read(self, day: date) -> Regulation:
+        regulation = self.find(day)
         if regulation is None:
             raise Missing("Chưa có mức quy định áp dụng cho năm học này.")
         return regulation

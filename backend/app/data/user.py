@@ -60,6 +60,23 @@ class UserDB:
         )
         return self.session.scalars(query).all()
 
+    def read_lecturer(self, lecturer_id: int) -> Lecturer:
+        lecturer = self.session.get(Lecturer, lecturer_id)
+        if lecturer is None:
+            raise Missing("Không tìm thấy GV.")
+        return lecturer
+
+    def read_lecturers(self) -> Sequence[Lecturer]:
+        query = (
+            select(Lecturer)
+            .where(
+                Lecturer.roles.any(Role.name == RoleName.LECTURER),
+                Lecturer.status == UserStatus.ACTIVE,
+            )
+            .options(selectinload(Lecturer.department))
+        )
+        return sorted(self.session.scalars(query), key=lambda person: name_order(person.name))
+
     def find_student(self, code: str) -> Student | None:
         return self.session.scalars(select(Student).where(Student.code == code)).one_or_none()
 

@@ -23,8 +23,12 @@ def waiting_of(client):
     return client.get("/api/forms/waiting").json()
 
 
-def confirm(client, form_id, ink, agree=True, comment=None):
-    body = {"agree": agree, "comment": comment, "signature": ink}
+def outline_waiting(client):
+    return next(item for item in waiting_of(client) if item["name"] == "Đề cương")
+
+
+def confirm(client, form_id, ink, agree=True, comment=None, **more):
+    body = {"agree": agree, "comment": comment, "signature": ink, **more}
     return client.post(f"/api/forms/{form_id}/approvals", json=body)
 
 
@@ -260,8 +264,7 @@ def test_students_have_no_waiting_list(client_as):
 
 
 def test_outline_passes_to_the_department(client_as, ink):
-    [item] = waiting_of(client_as("gv02"))
-    assert item["name"] == "Đề cương"
+    item = outline_waiting(client_as("gv02"))
     form = confirm(client_as("gv02"), item["id"], ink).json()
     assert (form["status"], [file["key"] for file in form["files"]]) == (
         "Chờ Bộ môn",

@@ -11,17 +11,20 @@ from pydantic import BaseModel
 from sqlalchemy import inspect
 
 from app.api.deps import SessionDep, UserDep, require
+from app.api.schemas import LecturerOut
 from app.business.ballot import BallotMinutes
 from app.business.council import CouncilMember
 from app.business.errors import Forbidden, Missing
-from app.business.form import ApprovalForm
+from app.business.form import ApprovalForm, Opinion
 from app.business.outline import Outline, OutlineMinutes
 from app.business.printing import spell_score
-from app.business.registration import Registration
+from app.business.registration import GUIDING_LEVELS, Registration
 from app.business.status import ApprovalResult, DeadlineName, FormStatus, RoleName
+from app.business.supervisor import Load
 from app.business.user import User
 from app.data.form import FormDB
 from app.data.period import PeriodDB
+from app.data.remuneration import RegulationDB
 from app.infrastructure import storage
 
 router = APIRouter(prefix="/forms", tags=["Xác nhận mẫu"])
@@ -34,6 +37,8 @@ class OpinionIn(BaseModel):
     agree: bool
     comment: str | None = None
     signature: str | None = None
+    capable: bool = False
+    invited_id: int | None = None
 
 
 class WaitingOut(BaseModel):
@@ -87,6 +92,7 @@ class LevelOut(BaseModel):
     state: Literal["agreed", "rejected", "waiting", "next"]
     person: str | None = None
     comment: str | None = None
+    note: str | None = None
     at: datetime | None = None
     signature: str | None = None
 
@@ -156,6 +162,7 @@ def show_levels(
                     state="agreed" if given.result == ApprovalResult.AGREED else "rejected",
                     person=name_of(given.person, people),
                     comment=given.comment,
+                    note=form.note_of(level),
                     at=given.at,
                     signature=signatures[index],
                 )
@@ -169,6 +176,24 @@ def show_levels(
 def show_deadline(form: ApprovalForm, name: DeadlineName, forms: FormDB) -> dict[str, object]:
     deadline = forms.deadlines.read_one(form.enrollment.period, name)
     return {"due_at": deadline.due_at, "locked": deadline.is_locked()}
+
+
+def show_guiding(form: Registration, user: User, forms: FormDB) -> dict[str, object] | None:
+    if form.waiting_level not in GUIDING_LEVELS or not form.waits_for(user, forms.users):
+        return None
+    period, regulations = form.enrollment.period, RegulationDB(forms.session)
+    load = Load.with_one_more(forms.supervisors, regulations, user, period)
+    invited, declined = form.invited_lecturer, form.declined()
+    return {
+        "quota": load.quota,
+        "alone": load.alone,
+        "shared": load.shared,
+        "capable": bool(form.capable),
+        "invited": LecturerOut.model_validate(invited) if invited else None,
+        "declined": {"name": declined.person.name, "comment": declined.comment}
+        if declined
+        else None,
+    }
 
 
 def show_outline(form: Outline, forms: FormDB) -> dict[str, object]:
@@ -236,11 +261,14 @@ def show_ballots(form: BallotMinutes, people: Mapping[str, str]) -> dict[str, ob
     }
 
 
-def show_content(form: ApprovalForm, forms: FormDB, people: Mapping[str, str]) -> dict[str, object]:
+def show_content(
+    form: ApprovalForm, user: User, forms: FormDB, people: Mapping[str, str]
+) -> dict[str, object]:
     if isinstance(form, Registration):
         return {
             "transcript": form.transcript is not None,
             "deadline": show_deadline(form, DeadlineName.REGISTRATION, forms),
+            "guiding": show_guiding(form, user, forms),
         }
     if isinstance(form, Outline):
         return show_outline(form, forms)
@@ -270,7 +298,7 @@ def show_form(form: ApprovalForm, user: User, forms: FormDB) -> FormOut:
             FileOut(key=key, name=name + Path(stored).suffix)
             for key, (stored, name) in form.files().items()
         ],
-        content=show_content(form, forms, people),
+        content=show_content(form, user, forms, people),
         can_approve=form.waits_for(user, forms.users),
     )
 
@@ -299,7 +327,9 @@ def read_one(form: FormDep, user: UserDep, session: SessionDep) -> FormOut:
 @router.post("/{form_id}/approvals")
 def confirm_form(form: FormDep, body: OpinionIn, user: UserDep, session: SessionDep) -> FormOut:
     forms = FormDB(session)
-    form.confirm(forms, user, body.agree, body.comment, body.signature)
+    invited = forms.users.read_lecturer(body.invited_id) if body.invited_id else None
+    opinion = Opinion(body.agree, body.comment, body.signature, body.capable, invited)
+    form.confirm(forms, user, opinion)
     return show_form(form, user, forms)
 
 

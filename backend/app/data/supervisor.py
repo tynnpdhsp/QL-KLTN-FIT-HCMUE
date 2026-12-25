@@ -1,10 +1,11 @@
 from collections.abc import Sequence
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.business.period import Enrollment
+from app.business.period import Enrollment, Period
 from app.business.supervisor import Supervisor
+from app.business.user import User
 
 
 class SupervisorDB:
@@ -16,6 +17,15 @@ class SupervisorDB:
             select(Supervisor)
             .where(Supervisor.enrollment_id == enrollment.id)
             .order_by(Supervisor.role)
+        )
+        return self.session.scalars(query).all()
+
+    def read_guided(self, lecturer: User, period: Period) -> Sequence[Enrollment]:
+        query = (
+            select(Enrollment)
+            .join(Supervisor, Supervisor.enrollment_id == Enrollment.id)
+            .where(Supervisor.lecturer_id == lecturer.id, Enrollment.period_id == period.id)
+            .options(selectinload(Enrollment.registration))
         )
         return self.session.scalars(query).all()
 

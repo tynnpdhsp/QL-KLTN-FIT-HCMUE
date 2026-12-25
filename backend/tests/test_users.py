@@ -61,7 +61,7 @@ def logs(session):
 
 def test_list_shows_what_each_account_is(admin):
     listed = admin.get("/api/users").json()
-    assert len(listed) == 4 + 11 + 20 + 10
+    assert len(listed) == 4 + 11 + 22 + 10
     names = [item["name"] for item in listed]
     order = ("Nguyễn Thị Mai Anh", "Trần Quốc Bảo", "Lê Quốc Dũng", "Đỗ Quang Vinh")
     assert [name for name in names if name in order] == list(order)

@@ -46,6 +46,8 @@ STUDENTS = (
     "Vũ Đức Thắng",
     "Lương Ngọc Bích",
     "Châu Minh Khôi",
+    "Đoàn Thanh Vy",
+    "Quách Tấn Tài",
 )
 NEW_STUDENT = "sv20"
 
