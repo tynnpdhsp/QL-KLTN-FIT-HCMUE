@@ -12,8 +12,11 @@ import {
   type LucideIcon,
   ScanSearch,
   ScrollText,
+  SlidersHorizontal,
   SquareCheckBig,
+  Tags,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Me, RoleName } from "../model/user";
@@ -21,6 +24,7 @@ import { ApprovalDetail } from "../pages/ApprovalDetail";
 import { Approvals } from "../pages/Approvals";
 import { BallotMinutes } from "../pages/BallotMinutes";
 import { BallotMinutesDetail } from "../pages/BallotMinutesDetail";
+import { Catalogs } from "../pages/Catalogs";
 import { Home } from "../pages/Home";
 import { MyThesis } from "../pages/MyThesis";
 import { MyTopics } from "../pages/MyTopics";
@@ -32,9 +36,11 @@ import { PeriodDetail } from "../pages/PeriodDetail";
 import { Periods } from "../pages/Periods";
 import { Profile } from "../pages/Profile";
 import { Registration } from "../pages/Registration";
+import { Regulations } from "../pages/Regulations";
 import { Remuneration } from "../pages/Remuneration";
 import { Scans } from "../pages/Scans";
 import { TopicReviews } from "../pages/TopicReviews";
+import { Users } from "../pages/Users";
 
 export interface Page {
   path: string;
@@ -112,6 +118,9 @@ export const PAGES: Page[] = [
     visible: has("Quản trị", "BCN Khoa", "Thư ký khoa"),
     element: <Remuneration />,
   },
+  { path: "/users", label: "Tài khoản", icon: UsersRound, group: "Thiết lập", visible: has("Quản trị"), element: <Users /> },
+  { path: "/catalogs", label: "Danh mục", icon: Tags, group: "Thiết lập", visible: has("Quản trị"), element: <Catalogs /> },
+  { path: "/regulations", label: "Mức quy định", icon: SlidersHorizontal, group: "Thiết lập", visible: has("Quản trị"), element: <Regulations /> },
   { path: "/profile", label: "Thông tin cá nhân", icon: UserRound, group: "Cá nhân", visible: has("SV", "GV"), element: <Profile />, unlisted: true },
 ];
 
