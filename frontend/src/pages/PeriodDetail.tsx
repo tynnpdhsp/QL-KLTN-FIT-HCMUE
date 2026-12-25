@@ -9,10 +9,13 @@ import { Modal } from "../components/Modal";
 import { PageHead } from "../components/PageHead";
 import { PageState } from "../components/PageState";
 import { Panel } from "../components/Panel";
+import { EnrolledStudents } from "../components/periods/EnrolledStudents";
 import { Strip } from "../components/Strip";
 import { Cell, type Column, Table } from "../components/Table";
+import { Tabs } from "../components/Tabs";
 import { StatusTag } from "../components/Tag";
 import { useLoad } from "../hooks/useLoad";
+import type { EnrolledStudent } from "../model/account";
 import { type Deadline, endsPeriod, isWithin, type Period } from "../model/period";
 import { deadlineStatus } from "../model/status";
 import { get, put } from "../services/api";
@@ -221,14 +224,17 @@ export function PeriodDetail() {
   const { id } = useParams();
   const loaded = useLoad(() => readPeriod(Number(id)), [id]);
   const deadlines = useLoad(() => get<Deadline[]>(`periods/${id}/deadlines`), [id]);
+  const students = useLoad(() => get<EnrolledStudent[]>(`periods/${id}/students`), [id]);
+  const [tab, setTab] = useState<"deadlines" | "students">("deadlines");
   const [opened, setOpened] = useState<Deadline>();
   const period = loaded.data;
   const ended = Boolean(period?.ended_on);
-  const error = loaded.error ?? deadlines.error;
+  const error = loaded.error ?? deadlines.error ?? students.error;
 
   function reload() {
     loaded.reload();
     deadlines.reload();
+    students.reload();
   }
 
   if (error) {
@@ -244,7 +250,21 @@ export function PeriodDetail() {
           <Strip>Đợt khóa luận đã kết thúc.</Strip>
         </div>
       )}
-      <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
+      <div className="mb-5 border-b border-line-soft">
+        <Tabs
+          label="Phần của đợt"
+          items={[
+            { value: "deadlines", label: "Hạn nộp và thông số" },
+            { value: "students", label: "SV của đợt", count: students.data?.length },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      </div>
+      {period && tab === "students" && (
+        <EnrolledStudents period={period} students={students.data} loading={students.loading} onDone={students.reload} />
+      )}
+      <div className={`grid items-start gap-5 lg:grid-cols-[2fr_1fr] ${tab === "deadlines" ? "" : "hidden"}`}>
         <Panel title="Hạn nộp" flush>
           <div className={ended ? "[&_tbody_tr:not(:last-child)]:pointer-events-none" : ""}>
             <Table
