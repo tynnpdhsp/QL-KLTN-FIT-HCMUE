@@ -1,37 +1,27 @@
-import { ChevronDown, LogOut } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
+import { useRef, useState } from "react";
+import { Link } from "react-router";
 import { useMe, useSession } from "../app/session";
 import { Avatar } from "../components/Avatar";
+import { ChangePassword } from "../components/ChangePassword";
+import { useDismiss } from "../hooks/useDismiss";
+
+const ITEM = "flex h-10 w-full items-center gap-2.5 rounded-control px-3 hover:bg-page [&>svg]:size-[18px] [&>svg]:text-soft";
 
 export function AccountMenu() {
   const me = useMe();
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
+  useDismiss(box, open, () => setOpen(false));
 
   return (
     <div ref={box} className="relative">
       <button
         type="button"
         aria-expanded={open}
-        aria-label="Tài khoản"
+        aria-label="Tài khoản của bạn"
         title={me.name}
         onClick={() => setOpen(!open)}
         className="-mr-1.5 flex items-center gap-1.5 rounded-item p-1.5 hover:bg-page"
@@ -48,7 +38,7 @@ export function AccountMenu() {
               <span className="block truncate text-sm text-soft">{me.email}</span>
             </div>
           </div>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-y border-line-soft px-3 py-3 text-[15px]">
+          <dl className="mb-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-y border-line-soft px-3 py-3 text-[15px]">
             <dt className="text-soft">Vai trò</dt>
             <dd>{me.roles.join(", ")}</dd>
             {me.department && (
@@ -58,16 +48,30 @@ export function AccountMenu() {
               </>
             )}
           </dl>
+          {(me.roles.includes("SV") || me.roles.includes("GV")) && (
+            <Link to="/profile" onClick={() => setOpen(false)} className={ITEM}>
+              <UserRound />
+              Thông tin cá nhân
+            </Link>
+          )}
           <button
             type="button"
-            onClick={() => void logout()}
-            className="mt-1.5 flex h-10 w-full items-center gap-2.5 rounded-control px-3 hover:bg-page"
+            onClick={() => {
+              setOpen(false);
+              setChanging(true);
+            }}
+            className={ITEM}
           >
-            <LogOut className="size-[18px] text-soft" />
+            <KeyRound />
+            Đổi mật khẩu
+          </button>
+          <button type="button" onClick={() => void logout()} className={ITEM}>
+            <LogOut />
             Đăng xuất
           </button>
         </div>
       )}
+      {changing && <ChangePassword onClose={() => setChanging(false)} />}
     </div>
   );
 }

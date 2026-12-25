@@ -13,6 +13,7 @@ import {
   ScanSearch,
   ScrollText,
   SquareCheckBig,
+  UserRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Me, RoleName } from "../model/user";
@@ -29,6 +30,7 @@ import { OutlineMinutes } from "../pages/OutlineMinutes";
 import { OutlineMinutesDetail } from "../pages/OutlineMinutesDetail";
 import { PeriodDetail } from "../pages/PeriodDetail";
 import { Periods } from "../pages/Periods";
+import { Profile } from "../pages/Profile";
 import { Registration } from "../pages/Registration";
 import { Remuneration } from "../pages/Remuneration";
 import { Scans } from "../pages/Scans";
@@ -42,6 +44,7 @@ export interface Page {
   visible: (me: Me) => boolean;
   element: ReactNode;
   detail?: ReactNode;
+  unlisted?: boolean;
 }
 
 const has =
@@ -109,6 +112,7 @@ export const PAGES: Page[] = [
     visible: has("Quản trị", "BCN Khoa", "Thư ký khoa"),
     element: <Remuneration />,
   },
+  { path: "/profile", label: "Thông tin cá nhân", icon: UserRound, group: "Cá nhân", visible: has("SV", "GV"), element: <Profile />, unlisted: true },
 ];
 
 export const pagesFor = (me: Me) => PAGES.filter((page) => page.visible(me));

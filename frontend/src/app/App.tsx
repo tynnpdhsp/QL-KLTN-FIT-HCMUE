@@ -2,7 +2,9 @@ import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { LoadError } from "../components/LoadError";
 import { AppLayout } from "../layout/AppLayout";
+import { ForgotPassword } from "../pages/ForgotPassword";
 import { Login } from "../pages/Login";
+import { SetPassword } from "../pages/SetPassword";
 import { pagesFor } from "./routes";
 import { useSession } from "./session";
 
@@ -20,6 +22,9 @@ export function App() {
     window.scrollTo(0, 0);
   }, [me, active, pathname]);
 
+  if (pathname === "/set-password") {
+    return <SetPassword />;
+  }
   if (error) {
     return <LoadError message={error} onRetry={() => location.reload()} />;
   }
@@ -27,10 +32,10 @@ export function App() {
     return null;
   }
   if (me === null) {
-    return <Login />;
+    return pathname === "/forgot-password" ? <ForgotPassword /> : <Login />;
   }
   return (
-    <AppLayout pages={pages} active={active?.path}>
+    <AppLayout pages={pages.filter((page) => !page.unlisted)} active={active?.path}>
       <Suspense>
         <Routes>
           {pages.map((page) => (
