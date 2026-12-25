@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -8,6 +9,7 @@ from app.business.clock import now
 from app.business.council import CouncilMember, GradingCouncil
 from app.business.errors import Missing, Refused
 from app.business.period import Deadline, Enrollment, Period, Round
+from app.business.registration import Registration
 from app.business.remuneration import Remuneration
 from app.business.status import DeadlineName
 from app.business.supervisor import Supervisor
@@ -69,6 +71,11 @@ class PeriodDB:
         )
         for period in self.session.scalars(query):
             period.update_end()
+
+    def has_ended_on(self, day: date) -> bool:
+        self.end_overdue()
+        query = select(Period.id).where(Period.ended_on == day)
+        return self.session.scalar(select(query.exists())) or False
 
     def has_year(self, year: str) -> bool:
         query = select(Period.id).where(Period.year == year)
@@ -142,6 +149,43 @@ class EnrollmentDB:
         if enrollment is None:
             raise Refused("Bạn chưa có trong đợt khóa luận này.")
         return enrollment
+
+    def read(self, period: Period, student: User) -> Enrollment:
+        enrollment = self.find_of(period, student)
+        if enrollment is None:
+            raise Missing("SV không có trong đợt khóa luận này.")
+        return enrollment
+
+    def read_list(self, period: Period) -> Sequence[Enrollment]:
+        query = (
+            select(Enrollment)
+            .join(Enrollment.student)
+            .where(Enrollment.period_id == period.id)
+            .options(
+                selectinload(Enrollment.student).selectinload(Student.major),
+                selectinload(Enrollment.registration).selectinload(Registration.signatures),
+            )
+            .order_by(Student.code)
+        )
+        return self.session.scalars(query).all()
+
+    def add(self, enrollment: Enrollment) -> bool:
+        try:
+            with self.session.begin_nested():
+                self.session.add(enrollment)
+        except IntegrityError:
+            return False
+        return True
+
+    def remove(self, enrollment: Enrollment) -> bool:
+        try:
+            with self.session.begin_nested():
+                if enrollment.registration:
+                    self.session.delete(enrollment.registration)
+                self.session.delete(enrollment)
+        except IntegrityError:
+            return False
+        return True
 
 
 class DeadlineDB:

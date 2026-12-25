@@ -1,19 +1,25 @@
 from datetime import date, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, UploadFile
 from pydantic import BaseModel, NaiveDatetime
+from sqlalchemy.orm import Session
 
-from app.api.deps import SessionDep, require
-from app.api.schemas import Out
-from app.business.period import Deadline, Period
+from app.api.deps import AdminDep, SessionDep, require
+from app.api.schemas import Out, ReportOut
+from app.business import roster
+from app.business.errors import Missing
+from app.business.period import Deadline, Enrollment, Period
+from app.business.roster import Report
 from app.business.status import RoleName
-from app.business.user import User
+from app.business.user import Student, User
+from app.data.form import FormDB
 from app.data.log import ActivityLogDB, EmailDB
-from app.data.period import DeadlineDB, PeriodDB
+from app.data.period import DeadlineDB, EnrollmentDB, PeriodDB
+from app.data.user import UserDB
+from app.infrastructure import storage
 
 router = APIRouter(prefix="/periods", tags=["Đợt khóa luận"])
-AdminDep = Annotated[User, Depends(require(RoleName.ADMIN))]
 StaffDep = Annotated[User, Depends(require(RoleName.ADMIN, RoleName.DEAN, RoleName.SECRETARY))]
 
 
@@ -55,6 +61,21 @@ class DeadlineOut(BaseModel):
     locked: bool
 
 
+class StudentIn(BaseModel):
+    student_id: int
+
+
+class EnrolledOut(BaseModel):
+    id: int
+    name: str
+    code: str
+    email: str
+    major: str
+    class_name: str
+    registration: str | None
+    registered: bool
+
+
 class RoundOut(BaseModel):
     id: int
     number: int
@@ -75,6 +96,27 @@ def show_deadline(deadline: Deadline) -> DeadlineOut:
         due_at=deadline.due_at,
         locked=deadline.is_locked(),
     )
+
+
+def show_enrolled(enrollment: Enrollment) -> EnrolledOut:
+    student, form = enrollment.student, enrollment.registration
+    return EnrolledOut(
+        id=student.id,
+        name=student.name,
+        code=student.code,
+        email=student.email,
+        major=student.major.name,
+        class_name=student.class_name,
+        registration=form.status if form else None,
+        registered=enrollment.has_registered(),
+    )
+
+
+def read_student(student_id: int, session: Session) -> Student:
+    student = UserDB(session).find(student_id)
+    if not isinstance(student, Student):
+        raise Missing("Không tìm thấy SV.")
+    return student
 
 
 @router.get("")
@@ -137,3 +179,34 @@ def set_due(
     deadline = DeadlineDB(session).read(periods.read(period_id), deadline_id)
     deadline.set_due(periods, EmailDB(session), ActivityLogDB(session), user, body.due_at)
     return show_deadline(deadline)
+
+
+@router.get("/{period_id}/students")
+def read_students(period_id: int, user: AdminDep, session: SessionDep) -> list[EnrolledOut]:
+    period = PeriodDB(session).read(period_id)
+    return [show_enrolled(item) for item in Enrollment.search(EnrollmentDB(session), period)]
+
+
+@router.post("/{period_id}/students", status_code=201)
+def add_student(
+    period_id: int, body: StudentIn, user: AdminDep, session: SessionDep
+) -> EnrolledOut:
+    period = PeriodDB(session).read(period_id)
+    student = read_student(body.student_id, session)
+    return show_enrolled(period.add_student(EnrollmentDB(session), student))
+
+
+@router.post("/{period_id}/students/import", response_model=ReportOut)
+def import_students(
+    period_id: int, file: UploadFile, user: AdminDep, session: SessionDep
+) -> Report:
+    period = PeriodDB(session).read(period_id)
+    data, _ = storage.read(file, ["xlsx"], period.max_file_mb or 20)
+    return roster.enroll(period, EnrollmentDB(session), UserDB(session), data)
+
+
+@router.delete("/{period_id}/students/{student_id}", status_code=204)
+def remove_student(period_id: int, student_id: int, user: AdminDep, session: SessionDep) -> None:
+    period, enrollments = PeriodDB(session).read(period_id), EnrollmentDB(session)
+    enrollment = enrollments.read(period, read_student(student_id, session))
+    period.remove_student(enrollments, FormDB(session), enrollment)

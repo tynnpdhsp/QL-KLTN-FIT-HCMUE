@@ -18,6 +18,8 @@ from app.data.supervisor import SupervisorDB
 from app.data.topic import TopicDB
 from app.data.user import UserDB
 
+GONE = "Không tìm thấy mẫu."
+
 
 class FormDB:
     def __init__(self, session: Session) -> None:
@@ -32,7 +34,7 @@ class FormDB:
     def read(self, form_id: int) -> ApprovalForm:
         form = self.session.get(ApprovalForm, form_id)
         if form is None:
-            raise Missing("Không tìm thấy mẫu.")
+            raise Missing(GONE)
         return form
 
     def read_waiting(self, period: Period, viewer: User) -> list[ApprovalForm]:
@@ -82,7 +84,9 @@ class FormDB:
         return self.session.scalars(query).one_or_none()
 
     def lock(self, form: Form) -> None:
-        self.session.execute(select(Form.id).where(Form.id == form.id).with_for_update())
+        query = select(Form.id).where(Form.id == form.id).with_for_update()
+        if self.session.scalar(query) is None:
+            raise Missing(GONE)
         self.session.refresh(form)
         self.session.expire(form, ["signatures", "approvals"])
 

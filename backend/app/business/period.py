@@ -20,8 +20,9 @@ if TYPE_CHECKING:
     from app.business.registration import Registration
     from app.business.remuneration import Remuneration
     from app.business.supervisor import Supervisor
+    from app.data.form import FormDB
     from app.data.log import ActivityLogDB, EmailDB
-    from app.data.period import DeadlineDB, PeriodDB, RoundDB
+    from app.data.period import DeadlineDB, EnrollmentDB, PeriodDB, RoundDB
     from app.data.remuneration import RegulationDB, RemunerationDB
 
 SCHEDULE = (
@@ -35,6 +36,7 @@ SCHEDULE = (
     (DeadlineName.FINAL, 2, True),
 )
 ENDED = "Đợt khóa luận đã kết thúc nên không sửa được."
+REGISTERED = "SV đã gửi phiếu đăng ký nên không gỡ được."
 
 
 def is_within(value: int | None, low: int, high: int) -> bool:
@@ -109,6 +111,22 @@ class Period(Base):
             raise Invalid("Hãy nhập ngày kết thúc gia hạn.")
         self.extension_months, self.extension_until = months, until
         periods.update(self)
+
+    def add_student(self, enrollments: EnrollmentDB, student: Student) -> Enrollment:
+        self.check_open()
+        enrollment = Enrollment(student=student, period=self)
+        if enrollments.find_of(self, student) or not enrollments.add(enrollment):
+            raise Refused("SV đã có trong đợt.")
+        return enrollment
+
+    def remove_student(
+        self, enrollments: EnrollmentDB, forms: FormDB, enrollment: Enrollment
+    ) -> None:
+        self.check_open()
+        if enrollment.registration:
+            forms.lock(enrollment.registration)
+        if enrollment.has_registered() or not enrollments.remove(enrollment):
+            raise Refused(REGISTERED)
 
     def is_ended(self) -> bool:
         return self.ended_on is not None or self.last_deadline().is_overdue()
@@ -234,6 +252,13 @@ class Enrollment(Base):
     supervisors: Mapped[list[Supervisor]] = relationship(
         "Supervisor", viewonly=True, order_by="Supervisor.role"
     )
+
+    @staticmethod
+    def search(enrollments: EnrollmentDB, period: Period) -> Sequence[Enrollment]:
+        return enrollments.read_list(period)
+
+    def has_registered(self) -> bool:
+        return self.registration is not None and self.registration.submitted_at is not None
 
     def paid_supervisor(self) -> Supervisor:
         return next((item for item in self.supervisors if item.paid), self.supervisors[0])
