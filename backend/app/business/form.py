@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
@@ -17,6 +17,7 @@ from app.business.printing import describe, print_guides, print_student, spell
 from app.business.status import (
     WAITING_PREFIX,
     ApprovalResult,
+    DeadlineName,
     FormStatus,
     Level,
     RoleName,
@@ -29,7 +30,7 @@ from app.infrastructure import documents, storage
 
 if TYPE_CHECKING:
     from app.business.council import CouncilMember
-    from app.business.period import Enrollment, Period
+    from app.business.period import Deadline, Enrollment, Period
     from app.business.topic import Topic
     from app.data.form import FormDB
     from app.data.user import UserDB
@@ -106,6 +107,9 @@ class Form(Base):
 class ApprovalForm(Form):
     __tablename__ = "Mẫu cần xác nhận"
 
+    DEADLINE: ClassVar[DeadlineName | None] = None
+    LATE = ""
+
     id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(Form.id), primary_key=True)
     approval_kind = column_property(kind_of("mã mẫu", id, KINDS, "approval_form"))
     approvals: Mapped[list[Approval]] = relationship(back_populates="form", order_by="Approval.at")
@@ -136,6 +140,13 @@ class ApprovalForm(Form):
         if not self.status.startswith(WAITING_PREFIX):
             return None
         return Level(self.status.removeprefix(WAITING_PREFIX))
+
+    @property
+    def waiting_since(self) -> datetime | None:
+        if self.waiting_level is None:
+            return None
+        answers = self.answers()
+        return answers[-1].at if answers else self.submitted_at
 
     def levels(self) -> list[Level]:
         raise NotImplementedError
@@ -171,6 +182,22 @@ class ApprovalForm(Form):
         super().keep_print()
         if self.completed_file:
             storage.keep_facts(self.completed_file, describe(self))
+
+    def deadline(self, forms: FormDB) -> Deadline | None:
+        if self.DEADLINE is None:
+            return None
+        return forms.deadlines.read_one(self.enrollment.period, self.DEADLINE)
+
+    def is_late(self, forms: FormDB) -> bool:
+        deadline = self.deadline(forms)
+        return deadline is not None and deadline.is_locked()
+
+    def check_deadline(self, forms: FormDB) -> None:
+        if self.is_late(forms):
+            raise Refused(f"{self.LATE}.")
+
+    def is_withdrawn(self) -> bool:
+        return self.status == FormStatus.DRAFT and self.submitted_at is not None
 
     def visible_to(self, user: User) -> bool:
         is_author = user.id == self.author_id
@@ -252,6 +279,22 @@ class ApprovalForm(Form):
         self.wait_for(forms, self.levels()[0])
         forms.update(self)
 
+    def withdraw_refusal(self, forms: FormDB) -> str | None:
+        if self.waiting_level is None:
+            return "Mẫu này không còn chờ xác nhận."
+        if self.answers():
+            return f"{self.levels()[0]} đã cho ý kiến nên không rút được."
+        return f"{self.LATE} nên không rút được." if self.is_late(forms) else None
+
+    def withdraw(self, forms: FormDB) -> None:
+        forms.lock(self)
+        refusal = self.withdraw_refusal(forms)
+        if refusal:
+            raise Refused(refusal)
+        self.status = FormStatus.DRAFT
+        ActivityLog.write(forms.logs, self.author, "Rút mẫu", f"{self.CODE}. {self.label}")
+        forms.update(self)
+
     def confirm(self, forms: FormDB, person: User, opinion: Opinion) -> None:
         self.enrollment.period.check_open()
         forms.lock(self)
@@ -326,6 +369,9 @@ class ApprovalForm(Form):
 
 
 class Minutes:
+    def withdraw_refusal(self, forms: FormDB) -> str | None:
+        return "Biên bản đã gửi thì không rút về được."
+
     def concerns(self, user: User) -> bool:
         return (
             user.has_role(RoleName.ADMIN)

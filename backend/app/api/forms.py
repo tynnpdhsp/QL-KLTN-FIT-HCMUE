@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import inspect
 
-from app.api.deps import SessionDep, UserDep, require
+from app.api.deps import SessionDep, StudentDep, UserDep, require
 from app.api.schemas import LecturerOut
 from app.business.ballot import BallotMinutes
 from app.business.council import CouncilMember
@@ -19,7 +19,7 @@ from app.business.form import ApprovalForm, Opinion
 from app.business.outline import Outline, OutlineMinutes
 from app.business.printing import spell_score
 from app.business.registration import GUIDING_LEVELS, Registration
-from app.business.status import ApprovalResult, DeadlineName, FormStatus, RoleName
+from app.business.status import ApprovalResult, FormStatus, RoleName
 from app.business.supervisor import Load
 from app.business.user import User
 from app.data.form import FormDB
@@ -97,6 +97,17 @@ class LevelOut(BaseModel):
     signature: str | None = None
 
 
+class SentOut(BaseModel):
+    id: int
+    code: str
+    name: str
+    status: str
+    submitted_at: datetime
+    waiting_since: datetime | None
+    levels: list[LevelOut]
+    page: str
+
+
 class FileOut(BaseModel):
     key: str
     name: str
@@ -118,13 +129,16 @@ class FormOut(BaseModel):
     files: list[FileOut]
     content: dict[str, object]
     can_approve: bool
+    can_withdraw: bool
 
 
 def read_form(form_id: int, user: UserDep, session: SessionDep) -> ApprovalForm:
     form = FormDB(session).read(form_id)
-    if not form.visible_to(user):
-        raise Forbidden
-    return form
+    if form.visible_to(user):
+        return form
+    if form.is_withdrawn() and form.concerns(user):
+        raise Forbidden("SV đã rút mẫu này về để sửa.")
+    raise Forbidden
 
 
 FormDep = Annotated[ApprovalForm, Depends(read_form)]
@@ -173,8 +187,8 @@ def show_levels(
     return levels
 
 
-def show_deadline(form: ApprovalForm, name: DeadlineName, forms: FormDB) -> dict[str, object]:
-    deadline = forms.deadlines.read_one(form.enrollment.period, name)
+def show_deadline(form: ApprovalForm, forms: FormDB) -> dict[str, object]:
+    deadline = form.deadline(forms)
     return {"due_at": deadline.due_at, "locked": deadline.is_locked()}
 
 
@@ -205,7 +219,7 @@ def show_outline(form: Outline, forms: FormDB) -> dict[str, object]:
         "docx": form.docx is not None,
         "pdf": form.pdf is not None,
         "max_file_mb": form.enrollment.period.max_file_mb or 20,
-        "deadline": show_deadline(form, DeadlineName.OUTLINE, forms),
+        "deadline": show_deadline(form, forms),
         "conclusion": minutes.conclusion if done else None,
         "allow_resubmit": minutes.allow_resubmit if done else None,
     }
@@ -267,7 +281,7 @@ def show_content(
     if isinstance(form, Registration):
         return {
             "transcript": form.transcript is not None,
-            "deadline": show_deadline(form, DeadlineName.REGISTRATION, forms),
+            "deadline": show_deadline(form, forms),
             "guiding": show_guiding(form, user, forms),
         }
     if isinstance(form, Outline):
@@ -300,6 +314,20 @@ def show_form(form: ApprovalForm, user: User, forms: FormDB) -> FormOut:
         ],
         content=show_content(form, user, forms, people),
         can_approve=form.waits_for(user, forms.users),
+        can_withdraw=user.id == form.author_id and form.withdraw_refusal(forms) is None,
+    )
+
+
+def show_sent(form: ApprovalForm) -> SentOut:
+    return SentOut(
+        id=form.id,
+        code=form.CODE,
+        name=form.NAME,
+        status=form.status,
+        submitted_at=form.submitted_at,
+        waiting_since=form.waiting_since,
+        levels=show_levels(form, [None] * len(form.levels()), form.facts()["people"]),
+        page=form.page,
     )
 
 
@@ -319,6 +347,12 @@ def read_waiting(user: ApproverDep, session: SessionDep) -> list[WaitingOut]:
     ]
 
 
+@router.get("/mine")
+def read_mine(user: StudentDep, session: SessionDep) -> list[SentOut]:
+    period = PeriodDB(session).current()
+    return [show_sent(form) for form in FormDB(session).read_sent(period, user)]
+
+
 @router.get("/{form_id}")
 def read_one(form: FormDep, user: UserDep, session: SessionDep) -> FormOut:
     return show_form(form, user, FormDB(session))
@@ -330,6 +364,15 @@ def confirm_form(form: FormDep, body: OpinionIn, user: UserDep, session: Session
     invited = forms.users.read_lecturer(body.invited_id) if body.invited_id else None
     opinion = Opinion(body.agree, body.comment, body.signature, body.capable, invited)
     form.confirm(forms, user, opinion)
+    return show_form(form, user, forms)
+
+
+@router.post("/{form_id}/withdraw")
+def withdraw_form(form: FormDep, user: UserDep, session: SessionDep) -> FormOut:
+    if form.author_id != user.id:
+        raise Forbidden
+    forms = FormDB(session)
+    form.withdraw(forms)
     return show_form(form, user, forms)
 
 

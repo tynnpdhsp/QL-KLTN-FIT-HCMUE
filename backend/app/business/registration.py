@@ -39,6 +39,8 @@ class Registration(ApprovalForm):
     NAME = "Phiếu đăng ký đề tài"
     TITLE = "Phiếu đăng ký đề tài khóa luận tốt nghiệp"
     TEMPLATE = "mau_1.docx"
+    DEADLINE = DeadlineName.REGISTRATION
+    LATE = "Đã qua hạn đăng ký đề tài"
 
     id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
     transcript: Mapped[str | None] = mapped_column("tệp bảng điểm", String(500))
@@ -101,9 +103,7 @@ class Registration(ApprovalForm):
             raise Refused("Đề tài này đã có SV đăng ký.")
 
     def check_content(self, forms: FormDB) -> None:
-        period = self.enrollment.period
-        if forms.deadlines.read_one(period, DeadlineName.REGISTRATION).is_locked():
-            raise Refused("Đã qua hạn đăng ký đề tài.")
+        self.check_deadline(forms)
         if self.transcript is None:
             raise Invalid("Hãy tải lên bảng điểm trước khi gửi.")
         forms.topics.lock(self.topic)

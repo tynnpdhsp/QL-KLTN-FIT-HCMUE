@@ -30,6 +30,8 @@ class Outline(ApprovalForm):
     NAME = "Đề cương"
     TITLE = "Đề cương khóa luận tốt nghiệp"
     TEMPLATE = "mau_2_1.docx"
+    DEADLINE = DeadlineName.OUTLINE
+    LATE = "Đã qua hạn nộp đề cương"
 
     id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
     docx: Mapped[str | None] = mapped_column("tệp .docx", String(500))
@@ -93,8 +95,7 @@ class Outline(ApprovalForm):
         self.docx, self.pdf = docx or self.docx, pdf or self.pdf
 
     def check_content(self, forms: FormDB) -> None:
-        if forms.deadlines.read_one(self.enrollment.period, DeadlineName.OUTLINE).is_locked():
-            raise Refused("Đã qua hạn nộp đề cương.")
+        self.check_deadline(forms)
         if not (self.docx and self.pdf):
             raise Invalid("Hãy tải lên đủ tệp .docx và tệp .pdf.")
         if self.weeks is None:

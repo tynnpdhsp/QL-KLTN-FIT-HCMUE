@@ -46,6 +46,13 @@ class FormDB:
         ]
         return sorted(forms, key=lambda form: form.submitted_at)
 
+    def read_sent(self, period: Period, author: User) -> list[ApprovalForm]:
+        query = select(ApprovalForm).where(ApprovalForm.author_id == author.id)
+        forms = self.session.scalars(query.order_by(ApprovalForm.id))
+        return [
+            form for form in forms if form.submitted_at and form.enrollment.period_id == period.id
+        ]
+
     def read_outline(self, outline_id: int) -> Outline:
         outline = self.session.get(Outline, outline_id)
         if outline is None:
