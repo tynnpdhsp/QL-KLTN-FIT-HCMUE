@@ -134,6 +134,11 @@ Mọi tài khoản có mật khẩu `Kltn@2026`, trừ `sv20@fit.test`.
 | `sv20@fit.test` | SV chưa có trong đợt khóa luận, chưa đặt mật khẩu |
 | `sv21@fit.test` | SV có phiếu đăng ký đang chờ `gv07` nhận lời hướng dẫn thứ hai |
 | `sv22@fit.test` | SV có phiếu đăng ký đang chờ `gv02`, GV này đã đủ số SV hướng dẫn tối đa |
+| `sv23@fit.test` | SV có đề cương chưa thuộc hội đồng nào |
+| `sv24@fit.test` | SV có đề cương ở hội đồng sắp họp |
+| `sv25@fit.test` | SV phải chỉnh sửa đề cương theo góp ý của hội đồng |
+| `sv26@fit.test` | SV được hội đồng cho nộp lại đề cương |
+| `sv27@fit.test` | SV đã nộp lại đề cương, hội đồng chưa có lịch họp lại |
 
 Hai tệp `danh_sach_sv.xlsx`, `danh_sach_gv.xlsx` trong thư mục `backend/sample/files` dùng để thử tải danh sách lên. Mỗi tệp có vài dòng sai để xem hệ thống báo lỗi.
 
