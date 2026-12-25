@@ -75,9 +75,13 @@ def save(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:
     return save_bytes(*read(upload, kinds, max_mb))
 
 
-def save_signature(image: str) -> str:
-    if not is_signature(image):
+def check_signature(image: str | None) -> None:
+    if not image or not is_signature(image):
         raise Invalid("Ảnh chữ ký không hợp lệ. Hãy ký lại.")
+
+
+def save_signature(image: str) -> str:
+    check_signature(image)
     return save_bytes(b64decode(image.removeprefix(SIGNATURE_PREFIX)), "png")
 
 
