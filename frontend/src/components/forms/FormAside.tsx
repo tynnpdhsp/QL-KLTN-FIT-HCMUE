@@ -6,6 +6,7 @@ import { Panel } from "../Panel";
 import { Steps } from "../Steps";
 import { StatusTag } from "../Tag";
 import { Attachments } from "./Attachments";
+import { Records } from "./Records";
 
 interface Props {
   form: FormDetail;
@@ -20,10 +21,13 @@ export function FormAside({ form, deadline, deadlineTitle, attached, children }:
   return (
     <div className={`space-y-5 ${attached ? "" : "lg:sticky lg:top-24.5"}`}>
       {children}
+      <Records form={form} />
       {children && attachments}
-      <Panel title="Các cấp xác nhận" extra={<StatusTag status={form.status} />}>
-        <Steps steps={form.levels} />
-      </Panel>
+      {form.levels.length > 0 && (
+        <Panel title="Các cấp xác nhận" extra={<StatusTag status={form.status} />}>
+          <Steps steps={form.levels} />
+        </Panel>
+      )}
       {deadline && isEditable(form) && (
         <Panel title={deadlineTitle} extra={<StatusTag status={deadlineStatus(deadline)} />}>
           {deadline.due_at ? (

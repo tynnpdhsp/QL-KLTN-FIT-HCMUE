@@ -12,6 +12,7 @@ import { TextArea } from "../components/inputs";
 import { PageHead } from "../components/PageHead";
 import { PageState } from "../components/PageState";
 import { FormPaper } from "../components/paper/FormPaper";
+import { Strip } from "../components/Strip";
 import { useLoad } from "../hooks/useLoad";
 import { isEditable, subjectOf } from "../model/form";
 import { CONCLUSIONS, FAILED, type MinutesForm, resubmitNote } from "../model/outline";
@@ -109,11 +110,17 @@ export function OutlineMinutesDetail() {
   }
   return (
     <>
-      <PageHead title="Biên bản thông qua đề cương" note={`${form.code}, SV ${form.student.name}`}>
+      <PageHead
+        title="Biên bản thông qua đề cương"
+        note={`${form.code}, SV ${form.student.name}${form.content.hearing > 1 ? `, lần xét ${form.content.hearing}` : ""}`}
+      >
         <Button to="/outline-minutes">Danh sách đề cương</Button>
       </PageHead>
       <div className="mb-5 space-y-3 empty:hidden">
         <FormNotices form={form} done="Biên bản đã được Chủ tịch hội đồng đồng ý." />
+        {isEditable(form) && !form.content.meets_at && (
+          <Strip tone="warn">Lần xét này chưa có lịch họp. Bạn lưu nháp được, nhưng chỉ gửi được khi Quản trị đã đặt lịch họp.</Strip>
+        )}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
         {isEditable(form) ? (

@@ -16,7 +16,7 @@ interface Props {
   savable?: boolean;
   busy?: boolean;
   onCheck: () => void;
-  onSave: () => Promise<void>;
+  onSave?: () => Promise<void>;
   onSend: (signature: string) => Promise<void>;
 }
 
@@ -44,6 +44,9 @@ export function SignSection({ subject, action, title, text, done, valid, savable
   }
 
   async function save() {
+    if (!onSave) {
+      return;
+    }
     if (!savable) {
       showFirstError();
       return;
@@ -59,7 +62,7 @@ export function SignSection({ subject, action, title, text, done, valid, savable
       return;
     }
     if (await confirm({ title, text, action })) {
-      await run("send", () => onSave().then(() => onSend(signature)), done);
+      await run("send", () => (onSave?.() ?? Promise.resolve()).then(() => onSend(signature)), done);
     }
   }
 
@@ -71,9 +74,11 @@ export function SignSection({ subject, action, title, text, done, valid, savable
           <SignaturePad subject={subject} onChange={setSignature} />
         </Field>
         <div className="flex flex-wrap justify-end gap-3">
-          <Button loading={running === "save"} disabled={busy || Boolean(running)} onClick={() => void save()}>
-            Lưu nháp
-          </Button>
+          {onSave && (
+            <Button loading={running === "save"} disabled={busy || Boolean(running)} onClick={() => void save()}>
+              Lưu nháp
+            </Button>
+          )}
           <Button kind="primary" loading={running === "send"} disabled={busy || Boolean(running)} onClick={() => void send()}>
             {action}
           </Button>

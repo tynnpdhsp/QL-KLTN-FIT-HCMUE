@@ -1,7 +1,7 @@
-import { Square, SquareCheck } from "lucide-react";
 import { together } from "../../model/form";
-import { CONCLUSIONS, type MinutesForm } from "../../model/outline";
+import type { MinutesForm } from "../../model/outline";
 import { timeOnDay } from "../../utils/format";
+import { Conclusions } from "./OutlineReviewPaper";
 import { Line, Pair, Paper, SignCell, SignedDay, SignGrid, Text } from "./Paper";
 import { dayOf } from "./Shared";
 import { authorOf, awaits, levelsOf, type PaperProps, signersOf } from "./signers";
@@ -43,17 +43,7 @@ export function OutlineMinutesPaper({ form, draft }: PaperProps<MinutesForm>) {
       <Text indent>
         <b>Kết luận:</b>
       </Text>
-      <ul className="ml-[3em]">
-        {CONCLUSIONS.map((item) => {
-          const Box = item === content.conclusion ? SquareCheck : Square;
-          return (
-            <li key={item} className="mt-[0.32em] flex gap-1.5">
-              <Box aria-label={item === content.conclusion ? "Đã chọn" : "Không chọn"} className="mt-[0.12em] size-[1.1em] shrink-0" />
-              {item}
-            </li>
-          );
-        })}
-      </ul>
+      <Conclusions chosen={content.conclusion} />
       <SignedDay>{dayOf(form)}</SignedDay>
       <SignGrid>
         <SignCell title="Thư kí Hội đồng" signers={authorOf(form, holders("Thư ký"))} />

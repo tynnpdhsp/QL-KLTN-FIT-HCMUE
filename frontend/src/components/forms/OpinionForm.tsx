@@ -1,5 +1,6 @@
 import { type Dispatch, type FormEvent, type SetStateAction, useState } from "react";
 import { type FormDetail, isRegistration, type Opinion, overloadOf, subjectOf, waitingLevel } from "../../model/form";
+import { isMinutes } from "../../model/outline";
 import { post } from "../../services/api";
 import { Button } from "../Button";
 import { confirm, toast } from "../feedback";
@@ -47,6 +48,18 @@ function GuidingNotices({ form, opinion }: { form: FormDetail; opinion: Opinion 
   );
 }
 
+function ReviewNotice({ form }: { form: FormDetail }) {
+  const missing = isMinutes(form) ? (form.content.hearings.at(-1)?.missing ?? []) : [];
+  if (missing.length === 0) {
+    return null;
+  }
+  return (
+    <Strip tone="warn">
+      {missing.map((member) => member.name).join(", ")} chưa ký phiếu nhận xét. Bạn đồng ý biên bản thì phiếu nhận xét không ký được nữa.
+    </Strip>
+  );
+}
+
 interface Props {
   form: FormDetail;
   opinion: Opinion;
@@ -90,6 +103,7 @@ export function OpinionForm({ form, opinion, onChange, onDone }: Props) {
     <form noValidate className="space-y-5" onSubmit={(event) => void submit(event)}>
       {failure && <Strip tone="error">{failure}</Strip>}
       <GuidingNotices form={form} opinion={opinion} />
+      {agree && <ReviewNotice form={form} />}
       <div>
         <p className="mb-1.5">Kết quả</p>
         <div className="flex">

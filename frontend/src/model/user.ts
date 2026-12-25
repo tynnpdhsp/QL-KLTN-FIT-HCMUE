@@ -12,7 +12,7 @@ export interface Me {
   roles: RoleName[];
   department: Department | null;
   period: { id: number; year: string } | null;
-  duties: { outline_secretary: boolean; ballot_secretary: boolean };
+  duties: { outline_member: boolean; outline_secretary: boolean; ballot_secretary: boolean };
   waiting: Record<string, number>;
 }
 
@@ -49,6 +49,7 @@ export interface GuidedStudent {
   topic: string;
   step: string;
   status: string;
+  outline_id: number | null;
 }
 
 export interface Deadline {

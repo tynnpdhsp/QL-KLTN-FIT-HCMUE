@@ -1,19 +1,27 @@
 import { isBallotMinutes } from "../../model/ballot";
 import { type FormDetail, filePath } from "../../model/form";
-import { FAILED, isMinutes, resubmitNote } from "../../model/outline";
+import { FAILED, isMinutes, isOutline, isReview, resubmitNote, sourceLabel } from "../../model/outline";
 import { score } from "../../utils/format";
 import { type Fact, FactStrip } from "../FactStrip";
 import { FileLink } from "../files";
 import { Panel } from "../Panel";
-import { SourceFiles } from "./SourceFiles";
+import { OutlineFiles, SourceFiles } from "./SourceFiles";
 
-const FILE_LABELS: Record<string, string> = { transcript: "Bảng điểm", docx: "Tệp .docx", pdf: "Tệp .pdf" };
+function fileLabel(form: FormDetail, key: string): string {
+  if (isOutline(form)) {
+    return sourceLabel(key);
+  }
+  return key === "transcript" ? "Bảng điểm" : `${form.code} đã ký`;
+}
 
 function ownFacts(form: FormDetail): Fact[] {
+  if (isReview(form)) {
+    return [{ label: "Đề cương", value: <OutlineFiles outline={form.content.outline_id} hearing={form.content.hearing} />, wide: true }];
+  }
   if (isMinutes(form)) {
-    const { outline_id, conclusion, allow_resubmit } = form.content;
+    const { outline_id, hearing, conclusion, allow_resubmit } = form.content;
     return [
-      { label: "Đề cương", value: <SourceFiles name="Đề cương" path={`forms/${outline_id}`} />, wide: true },
+      { label: "Đề cương", value: <OutlineFiles outline={outline_id} hearing={hearing} />, wide: true },
       ...(conclusion === FAILED ? [{ label: "Nộp lại", value: resubmitNote(allow_resubmit), wide: true }] : []),
     ];
   }
@@ -45,7 +53,7 @@ export function Attachments({ form }: { form: FormDetail }) {
       <FactStrip
         items={[
           ...form.files.map((file) => ({
-            label: FILE_LABELS[file.key] ?? `${form.code} đã ký`,
+            label: fileLabel(form, file.key),
             value: <FileLink href={filePath(form, file)} name={file.name} />,
             wide: true,
           })),

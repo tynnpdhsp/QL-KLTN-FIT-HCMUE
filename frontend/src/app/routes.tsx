@@ -11,6 +11,7 @@ import {
   LibraryBig,
   ListChecks,
   type LucideIcon,
+  MessageSquareText,
   ScanSearch,
   ScrollText,
   SlidersHorizontal,
@@ -34,6 +35,8 @@ import { OpenTopics } from "../pages/OpenTopics";
 import { Outline } from "../pages/Outline";
 import { OutlineMinutes } from "../pages/OutlineMinutes";
 import { OutlineMinutesDetail } from "../pages/OutlineMinutesDetail";
+import { OutlineReviewDetail } from "../pages/OutlineReviewDetail";
+import { OutlineReviews } from "../pages/OutlineReviews";
 import { PeriodDetail } from "../pages/PeriodDetail";
 import { Periods } from "../pages/Periods";
 import { Profile } from "../pages/Profile";
@@ -84,6 +87,15 @@ export const PAGES: Page[] = [
     visible: has("GV", "Bộ môn", "BCN Khoa"),
     element: <Approvals />,
     detail: <ApprovalDetail />,
+  },
+  {
+    path: "/outline-reviews",
+    label: "Nhận xét đề cương",
+    icon: MessageSquareText,
+    group: "Hội đồng",
+    visible: (me) => me.duties.outline_member,
+    element: <OutlineReviews />,
+    detail: <OutlineReviewDetail />,
   },
   {
     path: "/outline-minutes",

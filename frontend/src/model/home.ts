@@ -27,6 +27,18 @@ export const WORKS: Work[] = [
     action: "Duyệt đề tài",
   },
   {
+    path: "/outline-councils",
+    what: "đề cương chưa có lịch họp",
+    note: "Gán đề cương cho hội đồng rồi đặt lịch họp.",
+    action: "Xếp hội đồng đề cương",
+  },
+  {
+    path: "/outline-reviews",
+    what: "đề cương chờ bạn nhận xét",
+    note: "Đọc đề cương, nhập phiếu nhận xét rồi ký trước khi Chủ tịch đồng ý biên bản.",
+    action: "Nhận xét đề cương",
+  },
+  {
     path: "/outline-minutes",
     what: "biên bản đề cương cần lập",
     note: "Nhập tiến trình họp và kết luận của hội đồng rồi ký.",
@@ -47,11 +59,13 @@ const FIRST_DEADLINES: Record<string, string> = {
   "Bảo vệ": "Nộp bản hoàn chỉnh",
 };
 
-export function ownDeadlines({ deadlines, steps, round }: Home): Deadline[] {
+export function ownDeadlines({ deadlines, steps, round, task }: Home): Deadline[] {
   const own = deadlines.filter((item) => item.round === null || item.round === (round ?? 1));
   const current = steps.find((step) => step.state === "current")?.name ?? "Bảo vệ";
   const first = own.findIndex((item) => item.name === FIRST_DEADLINES[current]);
-  return own.slice(Math.max(0, first)).map((item) => ({ ...item, round: null }));
+  const due = own.findIndex((item) => item.due_at !== null && item.due_at === task?.due_at);
+  const start = due < 0 ? first : Math.min(first, due);
+  return own.slice(Math.max(0, start)).map((item) => ({ ...item, round: null }));
 }
 
 export function comingDeadline(deadlines: Deadline[], { steps, task }: Home): Deadline | undefined {
