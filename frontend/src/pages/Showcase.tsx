@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../components/Button";
+import { Checks } from "../components/Checks";
 import { Choices } from "../components/Choices";
 import { Field } from "../components/Field";
 import { FactStrip } from "../components/FactStrip";
@@ -11,6 +12,7 @@ import { LoadError } from "../components/LoadError";
 import { Modal } from "../components/Modal";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
+import { SearchBox } from "../components/SearchBox";
 import { Tabs } from "../components/Tabs";
 import { SignaturePad } from "../components/SignaturePad";
 import { Steps } from "../components/Steps";
@@ -50,6 +52,7 @@ export default function Showcase() {
   const [amount, setAmount] = useState<number | null>(20);
   const [department, setDepartment] = useState<number | null>(null);
   const [due, setDue] = useState<string | null>("2027-01-20T23:59");
+  const [roles, setRoles] = useState(["GV"]);
   const [file, setFile] = useState<File | null>(null);
   const [signature, setSignature] = useState<string | null>(null);
 
@@ -110,6 +113,17 @@ export default function Showcase() {
                   value={department}
                   onChange={setDepartment}
                 />
+              </Field>
+              <Field label="Vai trò">
+                <Checks
+                  label="Vai trò"
+                  items={[{ value: "GV" }, { value: "Bộ môn" }, { value: "SV", disabled: true }]}
+                  values={roles}
+                  onToggle={(role) => setRoles(roles.includes(role) ? roles.filter((item) => item !== role) : [...roles, role])}
+                />
+              </Field>
+              <Field label="Tìm kiếm">
+                <SearchBox label="Tìm tên đề tài" value={text} onChange={setText} />
               </Field>
               <div className="sm:col-span-2">
                 <Field label="Tệp .pdf" hint="Tối đa 20 MB.">

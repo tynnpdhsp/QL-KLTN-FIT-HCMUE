@@ -38,7 +38,7 @@ export interface Page {
   path: string;
   label: string;
   icon: LucideIcon;
-  group: "Cá nhân" | "Duyệt và xác nhận" | "Quản lý";
+  group: "Cá nhân" | "Duyệt và xác nhận" | "Quản lý" | "Thiết lập";
   visible: (me: Me) => boolean;
   element: ReactNode;
   detail?: ReactNode;

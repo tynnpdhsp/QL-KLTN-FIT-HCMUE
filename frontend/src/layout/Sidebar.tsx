@@ -4,20 +4,21 @@ import type { Page } from "../app/routes";
 import { Brand } from "../components/Brand";
 import { Button } from "../components/Button";
 import { Count } from "./Count";
+import { type Fit, NARROW_ONLY } from "./fit";
 
 interface Props {
   pages: Page[];
   waiting: Record<string, number>;
   active?: string;
-  crowded: boolean;
+  fit: Fit;
   open: boolean;
   onClose: () => void;
 }
 
-export function Sidebar({ pages, waiting, active, crowded, open, onClose }: Props) {
+export function Sidebar({ pages, waiting, active, fit, open, onClose }: Props) {
   const groups = [...new Set(pages.map((page) => page.group))];
   return (
-    <div className={crowded ? "min-[85rem]:hidden" : "xl:hidden"}>
+    <div className={NARROW_ONLY[fit]}>
       {open && <div className="fixed inset-0 z-20 bg-ink/45" onClick={onClose} aria-hidden="true" />}
       <aside
         className={`fixed inset-y-0 left-0 z-30 flex w-72 max-w-[85vw] flex-col bg-white shadow-float transition-transform ${

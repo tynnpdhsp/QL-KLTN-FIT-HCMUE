@@ -104,7 +104,7 @@ function isoOf(text: string): string | null {
 
 interface DateTimeProps {
   value: string | null;
-  onChange: (value: string | null) => void;
+  onChange: (value: string | null, text: string) => void;
   dateOnly?: boolean;
   defaultTime?: string;
 }
@@ -120,7 +120,7 @@ export function DateTimeInput({ value, onChange, dateOnly, defaultTime = "23:59"
     setText(nextText);
     setTime(nextTime);
     const day = isoOf(nextText);
-    onChange(day && (dateOnly ? day : `${day}T${nextTime}`));
+    onChange(day && (dateOnly ? day : `${day}T${nextTime}`), nextText.trim());
   }
 
   return (
