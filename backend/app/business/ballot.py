@@ -81,9 +81,6 @@ class BallotMinutes(Minutes, ApprovalForm):
     def page(self) -> str:
         return f"/ballots/{self.council_id}"
 
-    def members(self) -> Sequence[CouncilMember]:
-        return self.council.members
-
     def levels(self) -> list[Level]:
         return [Level.BALLOT_HEAD]
 

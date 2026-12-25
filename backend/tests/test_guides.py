@@ -322,7 +322,7 @@ def test_pending_invitation_already_counts_half(client_as):
         for card in client_as("gv03").get("/api/home").json()["cards"]
         if card["label"] == "SV đang hướng dẫn"
     ]
-    assert (card["value"], card["note"]) == (1, "tính 0,5 trên mức tối đa 3 SV")
+    assert (card["value"], card["note"]) == (3, "tính 2,5 trên mức tối đa 3 SV")
 
 
 def test_no_limit_before_the_regulation_is_set(client_as, session):

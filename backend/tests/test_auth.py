@@ -113,9 +113,19 @@ def test_wrong_role_gets_403(client_as, session):
 
 
 @pytest.mark.parametrize(
-    ("account", "outline", "ballot"),
-    [("gv03", True, True), ("gv05", True, True), ("gv06", False, False), ("sv01", False, False)],
+    ("account", "member", "outline", "ballot"),
+    [
+        ("gv03", True, True, True),
+        ("gv05", True, True, True),
+        ("gv06", True, False, False),
+        ("gv07", False, False, False),
+        ("sv01", False, False, False),
+    ],
 )
-def test_duties(client_as, account, outline, ballot):
+def test_duties(client_as, account, member, outline, ballot):
     duties = client_as(account).get("/api/auth/me").json()["duties"]
-    assert duties == {"outline_secretary": outline, "ballot_secretary": ballot}
+    assert duties == {
+        "outline_member": member,
+        "outline_secretary": outline,
+        "ballot_secretary": ballot,
+    }

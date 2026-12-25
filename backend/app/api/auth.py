@@ -55,6 +55,7 @@ class PeriodBrief(Out):
 
 
 class Duties(BaseModel):
+    outline_member: bool = False
     outline_secretary: bool = False
     ballot_secretary: bool = False
 
@@ -74,13 +75,15 @@ def count_waiting(user: User, period: Period, session: Session) -> dict[str, int
     forms, counts, waiting = FormDB(session), HomeDB(session), {}
     if user.has_role(RoleName.ADMIN):
         waiting["/scans"] = counts.count_theses(period, unscanned=True)
+        waiting["/outline-councils"] = len(forms.read_unscheduled(period))
     if user.has_role(RoleName.LECTURER, RoleName.DEPARTMENT, RoleName.DEAN):
         waiting["/approvals"] = len(forms.read_waiting(period, user))
     if isinstance(user, Lecturer):
         outlines = Outline.search(forms, period, user)
         councils = GradingCouncil.search(CouncilDB(session), period, user)
-        minutes = [forms.find_minutes(item) for item in outlines]
+        minutes = [item.hearing.minutes for item in outlines if item.hearing.is_heard()]
         ballots = [forms.find_ballot_minutes(item) for item in councils]
+        waiting["/outline-reviews"] = len(forms.read_unreviewed(period, user))
         waiting["/outline-minutes"] = counts.count_unwritten(minutes)
         waiting["/ballots"] = counts.count_unwritten(ballots)
         if user.has_role(RoleName.DEPARTMENT) and user.department:
@@ -94,6 +97,7 @@ def describe(user: User, session: Session) -> Me:
     if period is not None and isinstance(user, Lecturer):
         councils = CouncilDB(session)
         duties = Duties(
+            outline_member=councils.is_outline_member(period, user),
             outline_secretary=councils.is_outline_secretary(period, user),
             ballot_secretary=councils.is_ballot_secretary(period, user),
         )

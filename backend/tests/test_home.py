@@ -33,7 +33,7 @@ def test_department_sees_its_waiting_topics(client_as):
 
 
 def test_staff_cards(client_as):
-    expected = {"SV của đợt": len(ENROLLED), "Đề tài đã duyệt": 22, "Khóa luận đã nộp": 5}
+    expected = {"SV của đợt": len(ENROLLED), "Đề tài đã duyệt": 27, "Khóa luận đã nộp": 5}
     assert cards(client_as("quantri")) == expected
     assert cards(client_as("thukykhoa")) == expected
     assert cards(client_as("bcnkhoa")) == {"Mẫu chờ xác nhận": 1, **expected}
@@ -77,16 +77,16 @@ def bars(client, title):
 def test_charts_count_every_student_once(client_as):
     assert bars(client_as("bcnkhoa"), "Số SV theo bước") == {
         "Đăng ký đề tài": 9,
-        "Đề cương": 4,
-        "Khóa luận": 4,
+        "Đề cương": 8,
+        "Khóa luận": 5,
         "Bảo vệ": 2,
         "Đã bảo vệ": 1,
     }
     assert bars(client_as("quantri"), "Số SV theo bộ môn phụ trách đề tài") == {
         "Khoa học Máy tính": 8,
-        "Hệ thống Thông tin và Mạng Truyền thông": 7,
+        "Hệ thống Thông tin và Mạng Truyền thông": 10,
+        "Phương pháp Giảng dạy Tin học": 3,
         "Công nghệ Giáo dục": 2,
-        "Phương pháp Giảng dạy Tin học": 1,
     }
     department = bars(client_as("bm01"), "Số SV theo bước, đề tài của bộ môn")
     assert sum(department.values()) == 8
@@ -131,6 +131,11 @@ def test_deadline_locks_after_its_time(client_as, at):
         (18, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
         (21, "Chờ GVHD phụ", "Chưa nộp", "Chưa nộp", "Chưa có"),
         (22, "Chờ GVHD chính", "Chưa nộp", "Chưa nộp", "Chưa có"),
+        (23, "Hoàn thành", "Chờ hội đồng", "Chưa nộp", "Chưa có"),
+        (24, "Hoàn thành", "Chờ hội đồng", "Chưa nộp", "Chưa có"),
+        (25, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
+        (26, "Hoàn thành", "Không thông qua", "Chưa nộp", "Chưa có"),
+        (27, "Hoàn thành", "Chờ hội đồng", "Chưa nộp", "Chưa có"),
     ],
 )
 def test_each_student_stops_at_one_step(client_as, number, registration, outline, thesis, defence):
@@ -148,6 +153,9 @@ def test_each_student_stops_at_one_step(client_as, number, registration, outline
         (8, "Nộp đề cương", "/outline", True),
         (9, "Đề cương đang chờ GVHD chính", "/outline", False),
         (10, "Đề cương chờ hội đồng xét", "/outline", False),
+        (25, "Nộp đề cương đã chỉnh sửa", "/outline", True),
+        (26, "Nộp lại đề cương", "/outline", True),
+        (27, "Đề cương chờ hội đồng xét lại", "/outline", False),
         (12, "Nộp khóa luận", "/thesis", True),
         (13, "Khóa luận chờ quét trùng lặp", "/thesis", False),
         (14, "Kết quả quét chưa đạt", "/thesis", True),
@@ -198,7 +206,8 @@ def test_failed_outline_is_shown(client_as, session, ink):
     confirm(client_as("bm02"), form["id"], ink)
     home = client_as("sv10").get("/api/home").json()
     assert (home["steps"][1]["status"], home["steps"][1]["state"]) == ("Không thông qua", "current")
-    assert home["task"]["note"] == "Hội đồng cho sửa và nộp lại đề cương."
+    note = "Hội đồng không thông qua nhưng cho sửa và nộp lại đề cương."
+    assert (home["task"]["title"], home["task"]["note"]) == ("Nộp lại đề cương", note)
 
 
 def waiting(client):
@@ -208,12 +217,13 @@ def waiting(client):
 @pytest.mark.parametrize(
     ("account", "counts"),
     [
-        ("quantri", {"/scans": 1}),
+        ("quantri", {"/scans": 1, "/outline-councils": 2}),
         ("bcnkhoa", {"/approvals": 1}),
         ("bm01", {"/approvals": 1, "/topic-reviews": 1}),
-        ("gv03", {"/outline-minutes": 1}),
+        ("gv03", {"/outline-reviews": 1, "/outline-minutes": 1}),
         ("gv05", {"/ballots": 1}),
-        ("gv04", {}),
+        ("gv04", {"/outline-reviews": 1}),
+        ("bm04", {"/outline-reviews": 2}),
         ("sv01", {}),
         ("thukykhoa", {}),
     ],
@@ -228,7 +238,7 @@ def test_menu_counts_drop_after_the_work(client_as, session, ink):
     assert waiting(client_as("bm01"))["/approvals"] == 2
     [item] = waiting_of(client_as("bm02"))
     confirm(client_as("bm02"), item["id"], ink, agree=False, comment="Thiếu ý kiến.")
-    assert waiting(client_as("gv03")) == {"/outline-minutes": 2}
+    assert waiting(client_as("gv03")) == {"/outline-reviews": 1, "/outline-minutes": 2}
 
 
 def test_nothing_waits_when_no_period_is_open(client_as, session, at):

@@ -14,12 +14,15 @@ from app.api.deps import SessionDep, StudentDep, UserDep, require
 from app.api.schemas import LecturerOut
 from app.business.ballot import BallotMinutes
 from app.business.council import CouncilMember
-from app.business.errors import Forbidden, Missing
-from app.business.form import ApprovalForm, Opinion
+from app.business.errors import Forbidden, Missing, Refused
+from app.business.form import ApprovalForm, Form, Opinion
+from app.business.hearing import Hearing
 from app.business.outline import Outline, OutlineMinutes
+from app.business.period import Deadline
 from app.business.printing import spell_score
 from app.business.registration import GUIDING_LEVELS, Registration
-from app.business.status import ApprovalResult, FormStatus, RoleName
+from app.business.review import OutlineReview
+from app.business.status import ApprovalResult, Conclusion, DeadlineName, RoleName
 from app.business.supervisor import Load
 from app.business.user import User
 from app.data.form import FormDB
@@ -132,16 +135,25 @@ class FormOut(BaseModel):
     can_withdraw: bool
 
 
-def read_form(form_id: int, user: UserDep, session: SessionDep) -> ApprovalForm:
+def read_form(form_id: int, user: UserDep, session: SessionDep) -> Form:
     form = FormDB(session).read(form_id)
     if form.visible_to(user):
         return form
-    if form.is_withdrawn() and form.concerns(user):
+    if isinstance(form, ApprovalForm) and form.is_withdrawn() and form.concerns(user):
         raise Forbidden("SV đã rút mẫu này về để sửa.")
     raise Forbidden
 
 
-FormDep = Annotated[ApprovalForm, Depends(read_form)]
+FormDep = Annotated[Form, Depends(read_form)]
+
+
+def read_approval_form(form: FormDep) -> ApprovalForm:
+    if not isinstance(form, ApprovalForm):
+        raise Refused("Mẫu này không qua cấp xác nhận nào.")
+    return form
+
+
+ApprovalFormDep = Annotated[ApprovalForm, Depends(read_approval_form)]
 
 
 def name_of(person: User, people: Mapping[str, str]) -> str:
@@ -156,15 +168,17 @@ def read_signature(key: str) -> str | None:
     return storage.SIGNATURE_PREFIX + b64encode(data).decode()
 
 
-def read_signatures(form: ApprovalForm) -> list[str | None]:
+def read_signatures(form: Form) -> list[str | None]:
     signed = [] if form.is_editable() else form.current_signatures()
     images = [read_signature(item.image) for item in signed]
     return images + [None] * (len(form.levels()) + 1 - len(images))
 
 
 def show_levels(
-    form: ApprovalForm, signatures: Sequence[str | None], people: Mapping[str, str]
+    form: Form, signatures: Sequence[str | None], people: Mapping[str, str]
 ) -> list[LevelOut]:
+    if not isinstance(form, ApprovalForm):
+        return []
     levels = []
     approvals = form.current_approvals()
     for index, level in enumerate(form.levels()):
@@ -187,8 +201,7 @@ def show_levels(
     return levels
 
 
-def show_deadline(form: ApprovalForm, forms: FormDB) -> dict[str, object]:
-    deadline = form.deadline(forms)
+def show_deadline(deadline: Deadline) -> dict[str, object]:
     return {"due_at": deadline.due_at, "locked": deadline.is_locked()}
 
 
@@ -210,30 +223,84 @@ def show_guiding(form: Registration, user: User, forms: FormDB) -> dict[str, obj
     }
 
 
-def show_outline(form: Outline, forms: FormDB) -> dict[str, object]:
-    minutes = forms.find_minutes(form) if form.id else None
-    done = minutes is not None and minutes.status == FormStatus.DONE
+def show_hearing(hearing: Hearing, user: User) -> dict[str, object]:
+    meeting, minutes, reviews = hearing.meeting, hearing.minutes, hearing.reviews
+    signed = [form.author_id for form in reviews]
+    return {
+        "number": hearing.number,
+        "over": hearing.is_over,
+        "meets_at": meeting.at,
+        "place": meeting.place,
+        "minutes": {
+            "id": minutes.id,
+            "status": minutes.status,
+            "conclusion": minutes.conclusion,
+            "allow_resubmit": minutes.allow_resubmit,
+        }
+        if minutes and minutes.visible_to(user) and not minutes.is_blank()
+        else None,
+        "reviews": [
+            {
+                "id": form.id,
+                "name": meeting.seats[form.author_id][0],
+                "duty": meeting.seats[form.author_id][1],
+                "conclusion": form.conclusion,
+            }
+            for form in reviews
+        ],
+        "missing": [
+            {"name": name, "duty": duty}
+            for person, (name, duty) in meeting.seats.items()
+            if person not in signed
+        ],
+    }
+
+
+def show_hearings(outline: Outline, user: User) -> list[dict[str, object]]:
+    return [show_hearing(item, user) for item in outline.hearings_for(user)]
+
+
+def show_revision(form: Outline, forms: FormDB) -> dict[str, object] | None:
+    hearing, period = form.hearing, form.enrollment.period
+    again = hearing.can_resubmit or (hearing.number > 1 and not hearing.is_over)
+    if not again and hearing.conclusion != Conclusion.PASSED_WITH_CHANGES:
+        return None
+    return {
+        "again": again,
+        "sent": not hearing.is_over or form.has_changes(),
+        "refusal": form.revision_refusal(forms),
+        "deadline": show_deadline(forms.deadlines.read_one(period, DeadlineName.REVISED_OUTLINE)),
+    }
+
+
+def show_outline(form: Outline, user: User, forms: FormDB) -> dict[str, object]:
+    hearing = form.hearing
     return {
         "weeks": form.weeks,
         "tasks": [{"week": item.week, "task": item.task, "note": item.note} for item in form.tasks],
         "docx": form.docx is not None,
         "pdf": form.pdf is not None,
         "max_file_mb": form.enrollment.period.max_file_mb or 20,
-        "deadline": show_deadline(form, forms),
-        "conclusion": minutes.conclusion if done else None,
-        "allow_resubmit": minutes.allow_resubmit if done else None,
+        "deadline": show_deadline(form.deadline(forms)),
+        "hearing": hearing.number,
+        "meets_at": hearing.meeting.at,
+        "place": hearing.meeting.place,
+        "conclusion": hearing.conclusion,
+        "allow_resubmit": hearing.minutes.allow_resubmit if hearing.is_over else None,
+        "revision": show_revision(form, forms),
+        "hearings": show_hearings(form, user),
     }
 
 
-def show_minutes(form: OutlineMinutes, people: Mapping[str, str]) -> dict[str, object]:
-    council = form.outline.council
+def show_minutes(form: OutlineMinutes, user: User) -> dict[str, object]:
+    hearing, meeting = form.hearing, form.hearing.meeting
     return {
         "outline_id": form.outline_id or form.outline.id,
-        "meets_at": council.meets_at if council else None,
-        "place": council.place if council else None,
-        "members": [
-            {"name": name_of(item.lecturer, people), "duty": item.duty} for item in form.members()
-        ],
+        "hearing": hearing.number,
+        "hearings": show_hearings(form.outline, user),
+        "meets_at": meeting.at,
+        "place": meeting.place,
+        "members": [{"name": name, "duty": duty} for name, duty in meeting.seats.values()],
         "progress": form.progress,
         "title_opinion": form.title_opinion,
         "content_opinion": form.content_opinion,
@@ -242,12 +309,30 @@ def show_minutes(form: OutlineMinutes, people: Mapping[str, str]) -> dict[str, o
     }
 
 
+def show_review(form: OutlineReview, user: User, facts: Mapping[str, object]) -> dict[str, object]:
+    hearing = form.hearing
+    is_open = not hearing.is_over and not form.enrollment.period.is_ended()
+    return {
+        "outline_id": form.outline_id or form.outline.id,
+        "hearing": hearing.number,
+        "hearings": show_hearings(form.outline, user),
+        "meets_at": hearing.meeting.at,
+        "place": hearing.meeting.place,
+        "open": is_open and user is form.author,
+        "reviewer": facts["reviewer"],
+        "remarks": form.remarks,
+        "other": form.other,
+        "title_opinion": form.title_opinion,
+        "conclusion": form.conclusion,
+    }
+
+
 def show_words(score: Decimal | None) -> str | None:
     return None if score is None else spell_score(score)
 
 
-def show_ballots(form: BallotMinutes, people: Mapping[str, str]) -> dict[str, object]:
-    council, given = form.council, {item.member_id: item for item in form.ballots}
+def show_ballots(form: BallotMinutes, facts: Mapping[str, object]) -> dict[str, object]:
+    given, people = {item.member_id: item for item in form.ballots}, facts["people"]
 
     def show_ballot(member: CouncilMember) -> dict[str, object]:
         ballot = given.get(member.id)
@@ -262,9 +347,9 @@ def show_ballots(form: BallotMinutes, people: Mapping[str, str]) -> dict[str, ob
         }
 
     return {
-        "thesis_id": council.thesis_id,
-        "meets_at": council.meets_at,
-        "place": council.place,
+        "thesis_id": form.council.thesis_id,
+        "meets_at": facts["meeting"]["at"],
+        "place": facts["meeting"]["place"],
         "issued": form.issued,
         "unused": form.unused,
         "ballots": [show_ballot(member) for member in form.members()],
@@ -276,23 +361,33 @@ def show_ballots(form: BallotMinutes, people: Mapping[str, str]) -> dict[str, ob
 
 
 def show_content(
-    form: ApprovalForm, user: User, forms: FormDB, people: Mapping[str, str]
+    form: Form, user: User, forms: FormDB, facts: Mapping[str, object]
 ) -> dict[str, object]:
     if isinstance(form, Registration):
         return {
             "transcript": form.transcript is not None,
-            "deadline": show_deadline(form, forms),
+            "deadline": show_deadline(form.deadline(forms)),
             "guiding": show_guiding(form, user, forms),
         }
     if isinstance(form, Outline):
-        return show_outline(form, forms)
+        return show_outline(form, user, forms)
     if isinstance(form, OutlineMinutes):
-        return show_minutes(form, people)
-    return show_ballots(form, people) if isinstance(form, BallotMinutes) else {}
+        return show_minutes(form, user)
+    if isinstance(form, OutlineReview):
+        return show_review(form, user, facts)
+    return show_ballots(form, facts) if isinstance(form, BallotMinutes) else {}
 
 
-def show_form(form: ApprovalForm, user: User, forms: FormDB) -> FormOut:
+def show_files(form: Form) -> list[FileOut]:
+    return [
+        FileOut(key=key, name=name + Path(stored).suffix)
+        for key, (stored, name) in form.files().items()
+    ]
+
+
+def show_form(form: Form, user: User, forms: FormDB) -> FormOut:
     author, *approvers = read_signatures(form)
+    passes = isinstance(form, ApprovalForm)
     facts = form.facts()
     people = facts["people"]
     return FormOut(
@@ -308,13 +403,10 @@ def show_form(form: ApprovalForm, user: User, forms: FormDB) -> FormOut:
         topic=TopicOut.model_validate(facts["topic"]),
         supervisors=[GuideOut.model_validate(guide) for guide in facts["supervisors"]],
         levels=show_levels(form, approvers, people),
-        files=[
-            FileOut(key=key, name=name + Path(stored).suffix)
-            for key, (stored, name) in form.files().items()
-        ],
-        content=show_content(form, user, forms, people),
-        can_approve=form.waits_for(user, forms.users),
-        can_withdraw=user.id == form.author_id and form.withdraw_refusal(forms) is None,
+        files=show_files(form),
+        content=show_content(form, user, forms, facts),
+        can_approve=passes and form.waits_for(user, forms.users),
+        can_withdraw=passes and user.id == form.author_id and form.withdraw_refusal(forms) is None,
     )
 
 
@@ -359,7 +451,9 @@ def read_one(form: FormDep, user: UserDep, session: SessionDep) -> FormOut:
 
 
 @router.post("/{form_id}/approvals")
-def confirm_form(form: FormDep, body: OpinionIn, user: UserDep, session: SessionDep) -> FormOut:
+def confirm_form(
+    form: ApprovalFormDep, body: OpinionIn, user: UserDep, session: SessionDep
+) -> FormOut:
     forms = FormDB(session)
     invited = forms.users.read_lecturer(body.invited_id) if body.invited_id else None
     opinion = Opinion(body.agree, body.comment, body.signature, body.capable, invited)
@@ -368,7 +462,7 @@ def confirm_form(form: FormDep, body: OpinionIn, user: UserDep, session: Session
 
 
 @router.post("/{form_id}/withdraw")
-def withdraw_form(form: FormDep, user: UserDep, session: SessionDep) -> FormOut:
+def withdraw_form(form: ApprovalFormDep, user: UserDep, session: SessionDep) -> FormOut:
     if form.author_id != user.id:
         raise Forbidden
     forms = FormDB(session)

@@ -14,6 +14,7 @@ from app.business.outline import Outline, OutlineMinutes, PlannedTask
 from app.business.period import Deadline, Enrollment, Period, Round
 from app.business.registration import Registration
 from app.business.remuneration import Regulation, RegulationQuota
+from app.business.review import OutlineReview
 from app.business.status import (
     ApprovalResult,
     BallotDuty,
@@ -61,8 +62,12 @@ OLD_DATES = (
     date(2026, 7, 15),
     date(2026, 8, 31),
 )
-DAYS_AGO = {3: 2, 4: 3, 5: 4, 6: 5, 7: 4, 8: 9, 9: 8, 10: 20, 11: 19, 21: 4, 22: 2}
-ENROLLED = (*range(1, 19), 21, 22)
+DAYS_AGO = {
+    **{3: 2, 4: 3, 5: 4, 6: 5, 7: 4, 8: 9, 9: 8, 10: 20, 11: 19},
+    **{21: 4, 22: 2, 23: 8, 24: 12},
+}
+ENROLLED = (*range(1, 19), *range(21, 28))
+ROUNDS = {**dict.fromkeys((*range(12, 18), 25), 1), 18: 2}
 INVITED = {17: "gv05", 21: "gv07"}
 STOPS = {
     4: Level.MAIN_SUPERVISOR,
@@ -78,6 +83,21 @@ TASKS = (
     ("12 – 13", "Thử nghiệm và đánh giá", None),
     ("14 – 15", "Hoàn thiện khóa luận", None),
 )
+REMARKS = [
+    "Phù hợp với ngành đào tạo, không trùng với đề tài của các đợt trước.",
+    "Có ý nghĩa thực tiễn với khoa.",
+    "Mục tiêu và đối tượng rõ ràng. Cần nêu cụ thể hơn phạm vi dữ liệu thử nghiệm.",
+    "Phù hợp.",
+    "Đã nêu các nghiên cứu gần đây, cần bổ sung hai công trình trong nước.",
+    "Đầy đủ, đúng trình tự.",
+    "Đủ và đáng tin cậy.",
+    "Hợp lý với 15 tuần thực hiện.",
+]
+OUTCOMES = {
+    Conclusion.PASSED: "Nội dung phù hợp với mục tiêu và thời gian thực hiện.",
+    Conclusion.PASSED_WITH_CHANGES: "Cần bổ sung phần khảo sát người dùng và tiêu chí đánh giá.",
+    Conclusion.FAILED: "Phạm vi còn quá rộng, chưa nêu được phương pháp đánh giá kết quả.",
+}
 COMMENTS = {
     Level.MAIN_SUPERVISOR: "Đồng ý hướng dẫn.",
     Level.SECOND_SUPERVISOR: "Đồng ý cùng hướng dẫn.",
@@ -333,7 +353,31 @@ class Loader:
         council = OutlineCouncil(meets_at=at, place="Phòng A101", period=period)
         return self.council(council, *members)
 
-    def minutes(self, outline: Outline) -> OutlineMinutes:
+    def review(
+        self, outline: Outline, reviewer: Lecturer, conclusion: Conclusion = Conclusion.PASSED
+    ) -> OutlineReview:
+        form = self.add(
+            OutlineReview(
+                created_on=self.tick().date(),
+                status=FormStatus.DRAFT,
+                author=reviewer,
+                remarks=REMARKS,
+                other="",
+                title_opinion="Giữ nguyên tên đề tài.",
+                conclusion=conclusion,
+                outline=outline,
+            )
+        )
+        self.sign(form, reviewer)
+        form.status = FormStatus.DONE
+        self.session.expire(form, ["signatures"])
+        form.keep_print()
+        self.session.flush()
+        return form
+
+    def minutes(
+        self, outline: Outline, conclusion: Conclusion = Conclusion.PASSED
+    ) -> OutlineMinutes:
         secretary = next(m for m in outline.council.members if m.duty == Duty.SECRETARY)
         form = self.add(
             OutlineMinutes(
@@ -343,8 +387,9 @@ class Loader:
                 progress="Sinh viên trình bày đề cương trong 10 phút. Hội đồng đặt ba câu hỏi, "
                 "sinh viên trả lời đủ. Hội đồng thảo luận và thống nhất kết luận.",
                 title_opinion="Giữ nguyên tên đề tài.",
-                content_opinion="Nội dung phù hợp với mục tiêu và thời gian thực hiện.",
-                conclusion=Conclusion.PASSED,
+                content_opinion=OUTCOMES[conclusion],
+                conclusion=conclusion,
+                allow_resubmit=True if conclusion == Conclusion.FAILED else None,
                 outline=outline,
             )
         )
@@ -438,20 +483,34 @@ class Loader:
         title, text, comment = topics.REJECTED
         self.topic(period, "gv01", title, text, TopicStatus.REJECTED, comment=comment)
         self.topic(period, "gv02", *topics.PROPOSED, student=self.users["sv02"])
-        latest = self.outline_council(period, self.meet(self.days_ago(1)), "bm02", "gv03", "gv06")
-        done = self.outline_council(period, self.meet(self.days_ago(25)), "bm01", "gv05", "gv04")
+        first, second, third, fourth = (
+            self.outline_council(period, self.meet(self.days_ago(days)), *accounts)
+            for days, *accounts in (
+                (25, "bm01", "gv05", "gv04"),
+                (10, "bm04", "gv04", "bm03"),
+                (1, "bm02", "gv03", "gv06"),
+                (-3, "bm03", "gv05", "bm04"),
+            )
+        )
+        councils = {
+            **dict.fromkeys((10, 11), third),
+            **dict.fromkeys(range(12, 19), first),
+            24: fourth,
+            **dict.fromkeys((25, 26, 27), second),
+        }
 
         for index in ENROLLED:
-            round_number = 2 if index == 18 else 1 if 11 < index < 18 else None
-            enrollment = self.enroll(f"sv{index:02}", period, round_number)
+            enrollment = self.enroll(f"sv{index:02}", period, ROUNDS.get(index))
             started = timedelta(days=DAYS_AGO.get(index, 45), minutes=7 * index)
             self.clock = self.today - started
             if index == 3:
                 self.register(enrollment, free["gv01"], draft=True)
             if index > 3:
-                self.load_student(index, enrollment, latest if index < 12 else done)
+                self.load_student(index, enrollment, councils.get(index))
 
-    def load_student(self, index: int, enrollment: Enrollment, council: OutlineCouncil) -> None:
+    def load_student(
+        self, index: int, enrollment: Enrollment, council: OutlineCouncil | None
+    ) -> None:
         lecturer, title = topics.CHOSEN[index]
         topic = self.topic(enrollment.period, lecturer, title, topics.describe(title))
         form = self.register(enrollment, topic, INVITED.get(index))
@@ -461,12 +520,11 @@ class Loader:
         self.agree(form, STOPS.get(index))
         if index in STOPS or index < 9:
             return
-        outline = self.outline(enrollment, council if index > 9 else None)
+        outline = self.outline(enrollment, council)
         self.agree(outline, Level.MAIN_SUPERVISOR if index == 9 else None)
-        if index < 11:
+        if council is None:
             return
-        self.meet(council.meets_at.date())
-        self.agree(self.minutes(outline), Level.COUNCIL_CHAIR if index == 11 else None)
+        self.hear(index, outline)
         if index not in (13, 14, 15, 16, 17):
             return
         self.meet(self.days_ago(28 - index))
@@ -483,6 +541,27 @@ class Loader:
         if index > 15:
             ballots = self.ballots(grading, "8.0", "8.5", "9.0")
             self.agree(ballots, Level.BALLOT_HEAD if index == 16 else None)
+
+    def hear(self, index: int, outline: Outline) -> None:
+        conclusion = {
+            25: Conclusion.PASSED_WITH_CHANGES,
+            26: Conclusion.FAILED,
+            27: Conclusion.FAILED,
+        }.get(index, Conclusion.PASSED)
+        chair, secretary, member = (item.lecturer for item in outline.council.members)
+        signed = {10: (chair, member), 24: (secretary,)}.get(index, (chair, secretary, member))
+        for reviewer in signed:
+            self.review(outline, reviewer, conclusion)
+        if index in (10, 24):
+            return
+        self.meet(outline.council.meets_at.date())
+        minutes = self.minutes(outline, conclusion)
+        self.agree(minutes, Level.COUNCIL_CHAIR if index == 11 else None)
+        if index == 27:
+            outline.revised_docx, outline.revised_pdf = outline.docx, outline.pdf
+            again = OutlineMinutes.blank(outline, secretary)
+            again.created_on = self.days_ago(2)
+            self.add(again)
 
     def reject(self, form: Registration) -> None:
         person = form.topic.lecturer

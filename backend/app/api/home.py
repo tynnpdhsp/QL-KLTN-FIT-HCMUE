@@ -80,6 +80,7 @@ class StudentRow(BaseModel):
     topic: str
     step: str
     status: str
+    outline_id: int | None
 
 
 class Home(BaseModel):
@@ -186,6 +187,7 @@ def students_of(user: User, period: Period, session: Session) -> list[StudentRow
             topic=item.enrollment.registration.topic.title,
             step=item.current or FINISHED,
             status=item.status,
+            outline_id=item.outline.id if item.is_outlined else None,
         )
         for item in counts.read_progress(counts.read_enrollments(period, lecturer=user))
     ]

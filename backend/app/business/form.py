@@ -13,7 +13,13 @@ from app.business.base import Base, kind_of
 from app.business.clock import now
 from app.business.errors import Invalid, Refused
 from app.business.log import ActivityLog, Email
-from app.business.printing import describe, print_guides, print_student, spell
+from app.business.printing import (
+    describe,
+    describe_meeting,
+    print_guides,
+    print_student,
+    spell,
+)
 from app.business.status import (
     WAITING_PREFIX,
     ApprovalResult,
@@ -25,11 +31,10 @@ from app.business.status import (
     waiting,
 )
 from app.business.user import Lecturer, User
-from app.config import settings
 from app.infrastructure import documents, storage
 
 if TYPE_CHECKING:
-    from app.business.council import CouncilMember
+    from app.business.council import Council, CouncilMember
     from app.business.period import Deadline, Enrollment, Period
     from app.business.topic import Topic
     from app.data.form import FormDB
@@ -41,6 +46,7 @@ KINDS = {
     "Biên bản thông qua đề cương": "outline_minutes",
     "Biên bản kiểm phiếu": "ballot_minutes",
 }
+REMARK_KINDS = {"Phiếu nhận xét đề cương": "outline_review"}
 
 
 @dataclass(frozen=True)
@@ -65,13 +71,24 @@ class Form(Base):
     status: Mapped[str] = mapped_column("trạng thái", String(30))
     completed_file: Mapped[str | None] = mapped_column("tệp lúc hoàn thành", String(500))
     author_id: Mapped[int] = mapped_column("mã người lập", ForeignKey(User.id))
-    kind = column_property(kind_of("mã mẫu", id, KINDS, "form"))
+    kind = column_property(kind_of("mã mẫu", id, KINDS | REMARK_KINDS, "form"))
     author: Mapped[User] = relationship()
     signatures: Mapped[list[Signature]] = relationship(
         back_populates="form", order_by="Signature.signed_at"
     )
 
     __mapper_args__ = {"polymorphic_on": "kind", "polymorphic_identity": "form"}
+
+    if TYPE_CHECKING:
+        enrollment: Enrollment
+
+    @property
+    def label(self) -> str:
+        return f"{self.NAME} của {self.enrollment.student.name}"
+
+    @property
+    def chosen_topic(self) -> Topic:
+        return self.enrollment.registration.topic
 
     @property
     def submitted_at(self) -> datetime | None:
@@ -85,20 +102,68 @@ class Form(Base):
         if not self.is_editable():
             raise Refused("Mẫu này đã được gửi.")
 
+    def levels(self) -> list[Level]:
+        return []
+
+    def guides(self) -> dict[SupervisorRole, Lecturer]:
+        return {SupervisorRole(item.role): item.lecturer for item in self.enrollment.supervisors}
+
+    def members(self) -> Sequence[CouncilMember]:
+        return []
+
+    def people(self) -> list[User]:
+        return [member.lecturer for member in self.members()]
+
+    def own_facts(self) -> dict[str, object]:
+        return {}
+
+    def facts(self) -> dict[str, object]:
+        kept = storage.read_facts(self.completed_file) if self.completed_file else None
+        return kept or describe(self)
+
+    def visible_to(self, user: User) -> bool:
+        is_author = user.id == self.author_id
+        return is_author or (self.status != FormStatus.DRAFT and self.concerns(user))
+
+    def concerns(self, user: User) -> bool:
+        heads = user.has_role(RoleName.DEPARTMENT) and isinstance(user, Lecturer)
+        return (
+            user.has_role(RoleName.ADMIN, RoleName.DEAN)
+            or user in self.guides().values()
+            or (heads and user.department_id == self.chosen_topic.department_id)
+        )
+
+    def current_signatures(self) -> list[Signature]:
+        own = [item for item in self.signatures if item.person_id == self.author_id]
+        return sorted(own, key=lambda item: item.id)[-1:]
+
+    def files(self) -> dict[str, tuple[str, str]]:
+        if self.completed_file is None:
+            return {}
+        name = f"{Path(self.TEMPLATE).stem.capitalize()}_{self.enrollment.student.code}"
+        return {"completed": (self.completed_file, name)}
+
+    def check_content(self, forms: FormDB) -> None:
+        raise NotImplementedError
+
     def sign(self, forms: FormDB, person: User, image: str | None) -> None:
         if not image:
             raise Invalid("Hãy ký trước khi gửi.")
         key = storage.save_signature(image)
         forms.add_signature(self, Signature(image=key, signed_at=now(), person=person))
 
+    def sign_own(self, forms: FormDB, image: str | None) -> None:
+        self.sign(forms, self.author, image)
+        ActivityLog.write(forms.logs, self.author, "Ký mẫu", f"{self.CODE}. {self.label}")
+
     def complete(self, forms: FormDB) -> None:
         self.status = FormStatus.DONE
         self.keep_print()
 
     def keep_print(self) -> None:
-        if self.TEMPLATE:
-            data = documents.render(self.TEMPLATE, self.printed())
-            self.completed_file = storage.save_bytes(data, "docx")
+        data = documents.render(self.TEMPLATE, self.printed())
+        self.completed_file = storage.save_bytes(data, "docx")
+        storage.keep_facts(self.completed_file, describe(self))
 
     def printed(self) -> dict[str, object]:
         raise NotImplementedError
@@ -116,24 +181,13 @@ class ApprovalForm(Form):
 
     __mapper_args__ = {"polymorphic_on": "approval_kind", "polymorphic_identity": "approval_form"}
 
-    if TYPE_CHECKING:
-        enrollment: Enrollment
-
     @staticmethod
     def search(forms: FormDB, period: Period, viewer: User) -> Sequence[ApprovalForm]:
         return forms.read_waiting(period, viewer)
 
     @property
-    def label(self) -> str:
-        return f"{self.NAME} của {self.enrollment.student.name}"
-
-    @property
     def page(self) -> str:
         raise NotImplementedError
-
-    @property
-    def chosen_topic(self) -> Topic:
-        return self.enrollment.registration.topic
 
     @property
     def waiting_level(self) -> Level | None:
@@ -148,8 +202,8 @@ class ApprovalForm(Form):
         answers = self.answers()
         return answers[-1].at if answers else self.submitted_at
 
-    def levels(self) -> list[Level]:
-        raise NotImplementedError
+    def people(self) -> list[User]:
+        return [item.person for item in self.approvals] + super().people()
 
     def note_of(self, level: Level) -> str | None:
         return None
@@ -168,21 +222,6 @@ class ApprovalForm(Form):
         level = self.waiting_level
         return level is not None and user in self.approvers(level, users)
 
-    def guides(self) -> dict[SupervisorRole, Lecturer]:
-        return {SupervisorRole(item.role): item.lecturer for item in self.enrollment.supervisors}
-
-    def members(self) -> Sequence[CouncilMember]:
-        return []
-
-    def facts(self) -> dict[str, object]:
-        kept = storage.read_facts(self.completed_file) if self.completed_file else None
-        return kept or describe(self)
-
-    def keep_print(self) -> None:
-        super().keep_print()
-        if self.completed_file:
-            storage.keep_facts(self.completed_file, describe(self))
-
     def deadline(self, forms: FormDB) -> Deadline | None:
         if self.DEADLINE is None:
             return None
@@ -198,18 +237,6 @@ class ApprovalForm(Form):
 
     def is_withdrawn(self) -> bool:
         return self.status == FormStatus.DRAFT and self.submitted_at is not None
-
-    def visible_to(self, user: User) -> bool:
-        is_author = user.id == self.author_id
-        return is_author or (self.status != FormStatus.DRAFT and self.concerns(user))
-
-    def concerns(self, user: User) -> bool:
-        heads = user.has_role(RoleName.DEPARTMENT) and isinstance(user, Lecturer)
-        return (
-            user.has_role(RoleName.ADMIN, RoleName.DEAN)
-            or user in self.guides().values()
-            or (heads and user.department_id == self.chosen_topic.department_id)
-        )
 
     def answers(self) -> list[Approval]:
         signers = [item.person_id for item in sorted(self.signatures, key=lambda item: item.id)]
@@ -230,8 +257,7 @@ class ApprovalForm(Form):
 
     def current_signatures(self) -> list[Signature]:
         made = sorted(self.signatures, key=lambda item: item.id)
-        own = [item for item in made if item.person_id == self.author_id]
-        return own[-1:] + made[len(made) - len(self.current_approvals()) :]
+        return super().current_signatures() + made[len(made) - len(self.current_approvals()) :]
 
     def opinions(self, *levels: Level) -> list[dict[str, str]]:
         given = zip(
@@ -261,21 +287,11 @@ class ApprovalForm(Form):
             "dean": self.opinions(Level.DEAN),
         }
 
-    def files(self) -> dict[str, tuple[str, str]]:
-        if self.completed_file is None:
-            return {}
-        name = f"{Path(self.TEMPLATE).stem.capitalize()}_{self.enrollment.student.code}"
-        return {"completed": (self.completed_file, name)}
-
-    def check_content(self, forms: FormDB) -> None:
-        raise NotImplementedError
-
     def submit(self, forms: FormDB, signature: str | None) -> None:
         forms.lock(self)
         self.check_editable()
         self.check_content(forms)
-        self.sign(forms, self.author, signature)
-        ActivityLog.write(forms.logs, self.author, "Ký mẫu", f"{self.CODE}. {self.label}")
+        self.sign_own(forms, signature)
         self.wait_for(forms, self.levels()[0])
         forms.update(self)
 
@@ -364,19 +380,28 @@ class ApprovalForm(Form):
 
     @staticmethod
     def mail(forms: FormDB, person: User, subject: str, text: str, page: str) -> None:
-        body = f"Chào {person.name},\n\n{text}\n\nXem tại: {settings.site_url}{page}"
-        Email.send(forms.emails, person, subject, body)
+        Email.tell(forms.emails, person, subject, text, page)
 
 
 class Minutes:
+    if TYPE_CHECKING:
+        council: Council | None
+
     def withdraw_refusal(self, forms: FormDB) -> str | None:
         return "Biên bản đã gửi thì không rút về được."
 
+    def members(self) -> Sequence[CouncilMember]:
+        return self.council.members if self.council else []
+
+    def own_facts(self) -> dict[str, object]:
+        return {"meeting": describe_meeting(self.council)}
+
     def concerns(self, user: User) -> bool:
+        kept = [seat["id"] for seat in self.facts()["meeting"]["members"]]
         return (
             user.has_role(RoleName.ADMIN)
             or user in self.guides().values()
-            or user in [member.lecturer for member in self.members()]
+            or user.id in [*kept, *(member.lecturer_id for member in self.members())]
         )
 
     def tell_author(self, forms: FormDB, level: Level, approval: Approval) -> None:

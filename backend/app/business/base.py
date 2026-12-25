@@ -1,11 +1,23 @@
+import json
 from collections.abc import Mapping
 
-from sqlalchemy import Case, case, column, exists, select, table
+from sqlalchemy import Case, Dialect, Text, TypeDecorator, case, column, exists, select, table
 from sqlalchemy.orm import DeclarativeBase, MappedColumn
 
 
 class Base(DeclarativeBase):
     pass
+
+
+class TextList(TypeDecorator[list[str]]):
+    impl = Text
+    cache_ok = True
+
+    def process_bind_param(self, value: list[str] | None, dialect: Dialect) -> str | None:
+        return None if value is None else json.dumps(value, ensure_ascii=False)
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> list[str] | None:
+        return None if value is None else json.loads(value)
 
 
 def kind_of(

@@ -73,6 +73,10 @@ class Progress:
         return next((name for name in StepName if not done[name]), None)
 
     @property
+    def is_outlined(self) -> bool:
+        return self.outline is not None and self.outline.status != FormStatus.DRAFT
+
+    @property
     def failed(self) -> bool:
         minutes = self.minutes
         return (
@@ -144,26 +148,46 @@ class Progress:
             PAGES[StepName.OUTLINE],
         )
         if self.failed:
-            choice = "cho" if self.minutes.allow_resubmit else "không cho"
-            note = f"Hội đồng {choice} sửa và nộp lại đề cương."
-            return Task("Hội đồng không thông qua đề cương", note, "Xem đề cương", page)
+            return self.failed_task(deadlines[DeadlineName.REVISED_OUTLINE])
         if form and form.waiting_level:
             note = "Hệ thống gửi email cho bạn khi có kết quả."
             return Task(f"Đề cương đang chờ {form.waiting_level}", note, "Xem đề cương", page)
         if form and form.status == FormStatus.DONE:
-            council = form.council
-            met = council and council.meets_at
-            note = f"Lịch họp: {show(council.meets_at)}, {council.place}." if met else ""
-            return Task("Đề cương chờ hội đồng xét", note, "Xem đề cương", page)
+            meeting, again = form.hearing.meeting, " lại" if form.hearing.number > 1 else ""
+            note = f"Lịch họp: {show(meeting.at)}, {meeting.place}." if meeting.at else ""
+            return Task(f"Đề cương chờ hội đồng xét{again}", note, "Xem đề cương", page)
         if form and form.status == FormStatus.REJECTED:
             note = "Xem ý kiến trên đề cương, sửa rồi gửi lại."
             return Task("Đề cương bị trả về", note, "Sửa đề cương", page, due_at)
         note = "Cần tệp .docx, tệp .pdf và kế hoạch thực hiện theo tuần."
         return Task("Nộp đề cương", note, "Mở đề cương", page, due_at)
 
+    def failed_task(self, deadline: Deadline) -> Task:
+        page = PAGES[StepName.OUTLINE]
+        if self.minutes.allow_resubmit and not deadline.is_locked():
+            note = "Hội đồng không thông qua nhưng cho sửa và nộp lại đề cương."
+            return Task("Nộp lại đề cương", note, "Nộp lại đề cương", page, deadline.due_at)
+        note = "Hội đồng không cho sửa và nộp lại đề cương."
+        if self.minutes.allow_resubmit:
+            note = "Đã qua hạn nộp lại đề cương."
+        return Task("Hội đồng không thông qua đề cương", note, "Xem đề cương", page)
+
+    def owes_revision(self, deadline: Deadline) -> bool:
+        return (
+            self.thesis is None
+            and self.minutes is not None
+            and self.minutes.conclusion == Conclusion.PASSED_WITH_CHANGES
+            and not self.outline.has_changes()
+            and not deadline.is_locked()
+        )
+
     def thesis_task(self, deadlines: Mapping[DeadlineName, Deadline]) -> Task:
         due_at, page = deadlines[DeadlineName.THESIS].due_at, PAGES[StepName.THESIS]
-        number = self.enrollment.round.number
+        number, revised = self.enrollment.round.number, deadlines[DeadlineName.REVISED_OUTLINE]
+        if self.owes_revision(revised):
+            note = "Hội đồng thông qua đề cương nhưng yêu cầu chỉnh sửa theo góp ý."
+            title, action = "Nộp đề cương đã chỉnh sửa", "Nộp bản đã chỉnh sửa"
+            return Task(title, note, action, PAGES[StepName.OUTLINE], revised.due_at)
         if self.thesis is None:
             note = f"Bạn thuộc đợt báo cáo {number}. Cần tệp .docx và tệp .pdf."
             return Task("Nộp khóa luận", note, "Nộp khóa luận", page, due_at)

@@ -83,14 +83,15 @@ class HomeDB:
 
     def read_progress(self, enrollments: Sequence[Enrollment]) -> list[Progress]:
         found = {item.id: Progress(item) for item in enrollments}
-        outlines = select(Outline).where(Outline.enrollment_id.in_(found))
-        for outline in self.session.scalars(outlines):
+        outlined = {}
+        for outline in self.session.scalars(
+            select(Outline).where(Outline.enrollment_id.in_(found))
+        ):
             found[outline.enrollment_id].outline = outline
-        read = select(Outline.id).where(Outline.enrollment_id.in_(found))
-        minutes = select(OutlineMinutes).where(OutlineMinutes.outline_id.in_(read))
-        minutes = minutes.order_by(OutlineMinutes.id)
-        for form in self.session.scalars(minutes):
-            found[form.outline.enrollment_id].minutes = form
+            outlined[outline.id] = found[outline.enrollment_id]
+        minutes = select(OutlineMinutes).where(OutlineMinutes.outline_id.in_(outlined))
+        for form in self.session.scalars(minutes.order_by(OutlineMinutes.id)):
+            outlined[form.outline_id].minutes = form
         theses = select(Thesis).join(Thesis.enrollment)
         theses = theses.where(
             Thesis.enrollment_id.in_(found), Thesis.round_id == Enrollment.round_id

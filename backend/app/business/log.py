@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.business.base import Base
 from app.business.clock import now
 from app.business.status import EmailStatus
+from app.config import settings
 
 if TYPE_CHECKING:
     from app.business.user import User
@@ -39,6 +40,11 @@ class Email(Base):
                 recipient=to,
             )
         )
+
+    @staticmethod
+    def tell(emails: EmailDB, to: User, subject: str, text: str, page: str) -> None:
+        body = f"Chào {to.name},\n\n{text}\n\nXem tại: {settings.site_url}{page}"
+        Email.send(emails, to, subject, body)
 
 
 class ActivityLog(Base):

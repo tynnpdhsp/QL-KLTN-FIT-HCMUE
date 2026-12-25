@@ -244,7 +244,9 @@ def test_blank_minutes_carry_the_meeting(client_as, session):
         {"name": "Võ Thành Đạt", "duty": "Thư ký"},
         {"name": "Hoàng Kim Yến", "duty": "Ủy viên"},
     ]
-    assert session.scalar(select(func.count(OutlineMinutes.id))) == 8
+    outline_id = outline_of(session, "sv10").id
+    query = select(func.count(OutlineMinutes.id)).where(OutlineMinutes.outline_id == outline_id)
+    assert session.scalar(query) == 0
 
 
 @pytest.mark.parametrize("account", ["gv06", "bm02", "gv01", "gv05", "sv10", "quantri"])

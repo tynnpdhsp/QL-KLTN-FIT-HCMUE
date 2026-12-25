@@ -5,16 +5,22 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from app.business.status import BallotDuty, Duty
+from app.business.status import BallotDuty, Degree, Duty, Title
 from app.business.user import Lecturer, Student
 
 if TYPE_CHECKING:
     from app.business.council import Council, GradingCouncil
-    from app.business.form import ApprovalForm
+    from app.business.form import Form
 
 BLANK = "……"
 STUDENT_FACTS = ("name", "code", "birthplace", "address", "phone", "email")
 GUIDE_FACTS = ("name", "degree", "workplace", "address", "phone", "email")
+RANKS = {
+    Title.PROFESSOR: "GS.",
+    Title.ASSOCIATE: "PGS.",
+    Degree.DOCTOR: "TS.",
+    Degree.MASTER: "ThS.",
+}
 DIGITS = ("không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười")
 
 
@@ -48,9 +54,25 @@ def print_guides(guides: Iterable[Lecturer]) -> dict[str, str]:
     return {field: together(getattr(person, field) for person in people) for field in fields}
 
 
-def describe(form: ApprovalForm) -> dict[str, object]:
+def print_rank(lecturer: Lecturer) -> str:
+    ranks = "".join(RANKS.get(rank, "") for rank in (lecturer.title, lecturer.degree))
+    return f"{ranks} {lecturer.name}".strip()
+
+
+def describe_meeting(council: Council | None) -> dict[str, object]:
+    members = council.seated() if council else []
+    return {
+        "at": council.meets_at.isoformat() if council and council.meets_at else None,
+        "place": council.place if council else None,
+        "members": [
+            {"id": item.lecturer_id, "name": item.lecturer.name, "duty": item.duty}
+            for item in members
+        ],
+    }
+
+
+def describe(form: Form) -> dict[str, object]:
     student, topic = form.enrollment.student, form.chosen_topic
-    people = [item.person for item in form.approvals] + [item.lecturer for item in form.members()]
     return {
         "student": {
             **{name: getattr(student, name) for name in STUDENT_FACTS},
@@ -67,7 +89,8 @@ def describe(form: ApprovalForm) -> dict[str, object]:
             {"role": role, **{name: getattr(guide, name) for name in GUIDE_FACTS}}
             for role, guide in form.guides().items()
         ],
-        "people": {str(person.id): person.name for person in people},
+        "people": {str(person.id): person.name for person in form.people()},
+        **form.own_facts(),
     }
 
 

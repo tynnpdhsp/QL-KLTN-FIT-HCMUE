@@ -123,7 +123,7 @@ def test_current_round_counts_students_until_the_deadline(numbers, session, at):
     councils = {
         "bm01": (0, 0, 2, 0, 0),
         "bm02": (0, 0, 1, 0, 0),
-        "gv03": (0, 0, 0, 2, 0),
+        "gv03": (1, 1, 0, 2, 0),
         "gv05": (0, 0, 0, 1, 0),
         "gv06": (0, 0, 0, 0, 2),
     }
@@ -133,7 +133,8 @@ def test_current_round_counts_students_until_the_deadline(numbers, session, at):
     period = PeriodDB(session).current()
     due_at = DeadlineDB(session).read_one(period, DeadlineName.THESIS, period.rounds[0]).due_at
     at((due_at + timedelta(seconds=1)).isoformat())
-    assert numbers(NEW, 1) == {**councils, **before, "gv01": (2, 2, 0, 0, 0)}
+    after = {"gv01": (2, 2, 0, 0, 0), "gv03": (0, 0, 0, 2, 0)}
+    assert numbers(NEW, 1) == {**councils, **before, **after}
 
 
 def test_chosen_second_supervisor_is_paid(numbers, session):

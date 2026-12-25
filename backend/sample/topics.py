@@ -54,6 +54,11 @@ CHOSEN = {
     18: ("gv02", "Hệ thống theo dõi năng lượng của tòa nhà"),
     21: ("gv03", "Thiết kế hệ thống bài tập lập trình tự chấm cho học sinh lớp 10"),
     22: ("gv02", "Xây dựng ứng dụng đặt chỗ phòng tự học"),
+    23: ("gv06", "Xây dựng công cụ giám sát phòng máy từ xa"),
+    24: ("gv06", "Phát hiện truy cập bất thường trên máy chủ web"),
+    25: ("gv03", "Thiết kế trò chơi ôn tập Tin học lớp 7"),
+    26: ("gv06", "Mô phỏng mạng máy tính phục vụ giảng dạy"),
+    27: ("gv03", "Xây dựng ngân hàng câu hỏi Tin học lớp 11"),
 }
 OLD = {
     1: ("gv01", "Tìm kiếm ngữ nghĩa trên kho tài liệu của khoa"),

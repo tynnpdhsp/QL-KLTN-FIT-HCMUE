@@ -104,3 +104,12 @@ class Conclusion(StrEnum):
     PASSED = "Thông qua đề cương"
     PASSED_WITH_CHANGES = "Thông qua đề cương nhưng sinh viên phải chỉnh sửa theo góp ý"
     FAILED = "Không thông qua đề cương"
+
+
+class OutlineStage(StrEnum):
+    UNASSIGNED = "Chưa có hội đồng"
+    UNSCHEDULED = "Chờ lịch họp"
+    WAITING = "Chờ hội đồng"
+    PASSED = "Thông qua"
+    PASSED_WITH_CHANGES = "Phải chỉnh sửa"
+    FAILED = "Không thông qua"
