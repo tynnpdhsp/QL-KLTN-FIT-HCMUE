@@ -106,6 +106,16 @@ npm run dev
 
 Dừng cơ sở dữ liệu và hộp thư bằng `docker compose stop`. Dữ liệu vẫn được giữ.
 
+### Thử ký trên điện thoại
+
+Ô ký trên máy tính có nút Ký trên điện thoại. Mã QR chứa địa chỉ đang mở trên máy tính, nên phải mở giao diện bằng địa chỉ mà điện thoại vào được. Cho điện thoại và máy tính dùng chung một mạng, rồi chạy giao diện bằng lệnh:
+
+```
+npm run dev -- --host
+```
+
+Trên máy tính, mở địa chỉ ở dòng `Network` mà lệnh này in ra.
+
 ## Tài khoản mẫu
 
 Mọi tài khoản có mật khẩu `Kltn@2026`, trừ `sv20@fit.test`.
@@ -122,6 +132,8 @@ Mọi tài khoản có mật khẩu `Kltn@2026`, trừ `sv20@fit.test`.
 | `sv01@fit.test` đến `sv18@fit.test` | SV, mỗi SV đang ở một bước của đợt khóa luận |
 | `sv19@fit.test` | SV chưa có trong đợt khóa luận |
 | `sv20@fit.test` | SV chưa có trong đợt khóa luận, chưa đặt mật khẩu |
+| `sv21@fit.test` | SV có phiếu đăng ký đang chờ `gv07` nhận lời hướng dẫn thứ hai |
+| `sv22@fit.test` | SV có phiếu đăng ký đang chờ `gv02`, GV này đã đủ số SV hướng dẫn tối đa |
 
 Hai tệp `danh_sach_sv.xlsx`, `danh_sach_gv.xlsx` trong thư mục `backend/sample/files` dùng để thử tải danh sách lên. Mỗi tệp có vài dòng sai để xem hệ thống báo lỗi.
 
