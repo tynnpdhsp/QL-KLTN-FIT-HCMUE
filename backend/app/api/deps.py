@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.business.errors import Forbidden, Unauthorized
 from app.business.status import RoleName
-from app.business.user import User
+from app.business.user import Lecturer, Student, User
 from app.data.user import UserDB
 from app.infrastructure import security
 from app.infrastructure.database import SessionLocal
@@ -45,3 +45,5 @@ def require(*roles: RoleName) -> Callable[[User], User]:
 
 
 AdminDep = Annotated[User, Depends(require(RoleName.ADMIN))]
+StudentDep = Annotated[Student, Depends(require(RoleName.STUDENT))]
+LecturerDep = Annotated[Lecturer, Depends(require(RoleName.LECTURER))]

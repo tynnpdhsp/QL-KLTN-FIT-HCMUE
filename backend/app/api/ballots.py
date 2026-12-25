@@ -4,9 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from app.api.deps import SessionDep
+from app.api.deps import LecturerDep, SessionDep
 from app.api.forms import AssignedOut, FormOut, show_form
-from app.api.outlines import LecturerDep
 from app.api.registrations import SignatureIn
 from app.business.ballot import Ballot, BallotMinutes
 from app.business.council import GradingCouncil

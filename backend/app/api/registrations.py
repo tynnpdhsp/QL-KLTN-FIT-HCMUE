@@ -3,20 +3,17 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, UploadFile
 from pydantic import BaseModel
 
-from app.api.deps import SessionDep, require
+from app.api.deps import SessionDep, StudentDep
 from app.api.forms import FormOut, show_form
 from app.business.errors import Missing
 from app.business.period import Enrollment
 from app.business.registration import Registration
-from app.business.status import RoleName
-from app.business.user import Student
 from app.data.form import FormDB
 from app.data.period import EnrollmentDB, PeriodDB
 from app.data.topic import TopicDB
 from app.infrastructure import storage
 
 router = APIRouter(prefix="/registrations", tags=["Đăng ký đề tài"])
-StudentDep = Annotated[Student, Depends(require(RoleName.STUDENT))]
 
 
 def read_enrollment(user: StudentDep, session: SessionDep) -> Enrollment:

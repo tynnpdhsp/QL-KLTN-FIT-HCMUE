@@ -3,18 +3,16 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, UploadFile
 from pydantic import BaseModel, StringConstraints
 
-from app.api.deps import SessionDep, require
+from app.api.deps import LecturerDep, SessionDep, StudentDep
 from app.api.forms import AssignedOut, FormOut, show_form
-from app.api.registrations import EnrollmentDep, SignatureIn, StudentDep
+from app.api.registrations import EnrollmentDep, SignatureIn
 from app.business.outline import Outline, OutlineMinutes, PlannedTask
-from app.business.status import Conclusion, RoleName
-from app.business.user import Lecturer
+from app.business.status import Conclusion
 from app.data.form import FormDB
 from app.data.period import PeriodDB
 from app.infrastructure import storage
 
 router = APIRouter(prefix="/outlines", tags=["Đề cương"])
-LecturerDep = Annotated[Lecturer, Depends(require(RoleName.LECTURER))]
 Text = Annotated[str, StringConstraints(strip_whitespace=True)]
 Week = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]
 

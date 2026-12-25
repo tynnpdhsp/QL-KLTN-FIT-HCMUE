@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.deps import SessionDep, require
+from app.api.deps import LecturerDep, SessionDep, StudentDep, require
 from app.api.schemas import CategoryOut, Out
 from app.business.errors import Forbidden
 from app.business.status import RoleName
@@ -24,8 +24,6 @@ def get_department(user: Annotated[Lecturer, Depends(require(RoleName.DEPARTMENT
     return user.department
 
 
-LecturerDep = Annotated[Lecturer, Depends(require(RoleName.LECTURER))]
-StudentDep = Annotated[Student, Depends(require(RoleName.STUDENT))]
 DepartmentDep = Annotated[Department, Depends(get_department)]
 
 
