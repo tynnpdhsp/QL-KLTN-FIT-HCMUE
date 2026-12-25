@@ -25,6 +25,14 @@ class RegulationDB:
             raise Missing("Chưa có mức quy định áp dụng cho năm học này.")
         return regulation
 
+    def find_latest(self) -> Regulation | None:
+        latest = (Regulation.effective_on.desc(), Regulation.id.desc())
+        return self.session.scalars(select(Regulation).order_by(*latest).limit(1)).one_or_none()
+
+    def add(self, regulation: Regulation) -> None:
+        self.session.add(regulation)
+        self.session.flush()
+
 
 class RemunerationDB:
     def __init__(self, session: Session) -> None:

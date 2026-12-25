@@ -1,26 +1,40 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Sequence
-from datetime import date
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
-from unicodedata import combining, normalize
 
 from sqlalchemy import ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.business.base import Base
-from app.business.period import Enrollment, Round
-from app.business.status import Duty
+from app.business.clock import today
+from app.business.errors import Invalid
+from app.business.period import Enrollment, Round, is_within
+from app.business.status import Degree, Duty, Title
+from app.business.text import name_order
 from app.business.user import Lecturer
 
 if TYPE_CHECKING:
     from app.business.council import CouncilMember
+    from app.data.period import PeriodDB
     from app.data.remuneration import RegulationDB, RemunerationDB
 
 NUMBERS = ("supervised", "paid", "chair", "secretary", "reviewer")
+RANKS = (*Degree, *Title)
+MAX_QUOTA = 100
+TENTH = Decimal("0.1")
 DUTIES = {Duty.CHAIR: "chair", Duty.SECRETARY: "secretary", Duty.REVIEWER: "reviewer"}
+
+
+def is_quota(value: int | None) -> bool:
+    return is_within(value, 1, MAX_QUOTA)
+
+
+def is_score(value: Decimal) -> bool:
+    return 0 <= value <= 10 and value == value.quantize(TENTH)
 
 
 class Regulation(Base):
@@ -36,8 +50,45 @@ class Regulation(Base):
     def search(regulations: RegulationDB, day: date) -> Regulation:
         return regulations.read(day)
 
+    @staticmethod
+    def change(
+        regulations: RegulationDB,
+        periods: PeriodDB,
+        limits: Mapping[str, int | None],
+        max_paid_topics: int | None,
+        pass_score: Decimal | None,
+    ) -> Regulation:
+        if limits.keys() != set(RANKS) or not all(map(is_quota, limits.values())):
+            raise Invalid(f"Số SV tối đa phải là số nguyên từ 1 đến {MAX_QUOTA}.")
+        if not is_quota(max_paid_topics):
+            raise Invalid(f"Số đề tài tối đa phải là số nguyên từ 1 đến {MAX_QUOTA}.")
+        if pass_score is None or not is_score(pass_score):
+            raise Invalid("Mức điểm đạt phải từ 0 đến 10, tối đa một chữ số thập phân.")
+        latest = regulations.find_latest()
+        if latest and latest.values() == (limits, max_paid_topics, pass_score):
+            return latest
+        regulation = Regulation(
+            max_paid_topics=max_paid_topics,
+            pass_score=pass_score,
+            effective_on=Regulation.next_start(periods),
+            quotas=[RegulationQuota(degree=rank, max_students=limits[rank]) for rank in RANKS],
+        )
+        regulations.add(regulation)
+        return regulation
+
+    @staticmethod
+    def next_start(periods: PeriodDB) -> date:
+        # Số liệu của đợt vừa kết thúc lấy theo mức của hôm nay, nên khi đó mức mới chờ tới mai.
+        return today() + timedelta(days=periods.has_ended_on(today()))
+
+    def values(self) -> tuple[dict[str, int], int, Decimal]:
+        return self.limits(), self.max_paid_topics, self.pass_score
+
+    def limits(self) -> dict[str, int]:
+        return {item.degree: item.max_students for item in self.quotas}
+
     def quota_of(self, lecturer: Lecturer) -> int | None:
-        limits = {item.degree: item.max_students for item in self.quotas}
+        limits = self.limits()
         return limits.get(lecturer.title or "") or limits.get(lecturer.degree or "")
 
 
@@ -93,6 +144,4 @@ class Remuneration(Base):
         return [getattr(self, name) for name in NUMBERS]
 
     def place(self) -> tuple[str, str]:
-        letters = normalize("NFD", self.lecturer.name.casefold().replace("đ", "d"))
-        plain = "".join(letter for letter in letters if not combining(letter))
-        return plain.split()[-1], plain
+        return name_order(self.lecturer.name)
