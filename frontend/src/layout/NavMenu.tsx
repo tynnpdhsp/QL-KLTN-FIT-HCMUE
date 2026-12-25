@@ -3,10 +3,12 @@ import { useRef, useState } from "react";
 import { Link } from "react-router";
 import type { Page } from "../app/routes";
 import { useDismiss } from "../hooks/useDismiss";
+import { Count } from "./Count";
 
 interface Props {
   label: string;
   pages: Page[];
+  waiting: Record<string, number>;
   active?: string;
 }
 
@@ -16,7 +18,7 @@ export function navItem(chosen: boolean): string {
   }`;
 }
 
-export function NavMenu({ label, pages, active }: Props) {
+export function NavMenu({ label, pages, waiting, active }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useDismiss(box, open, () => setOpen(false));
@@ -25,10 +27,11 @@ export function NavMenu({ label, pages, active }: Props) {
     <div ref={box} className="relative flex">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={navItem(pages.some((page) => page.path === active))}>
         {label}
+        <Count value={pages.reduce((sum, page) => sum + (waiting[page.path] ?? 0), 0)} />
         <ChevronDown className="-ml-0.5 size-4" />
       </button>
       {open && (
-        <div className="absolute top-full right-0 mt-1.5 w-60 rounded-panel bg-white p-1.5 shadow-float">
+        <div className="absolute top-full right-0 mt-1.5 w-max min-w-60 rounded-panel bg-white p-1.5 shadow-float">
           {pages.map((page) => (
             <Link
               key={page.path}
@@ -40,7 +43,8 @@ export function NavMenu({ label, pages, active }: Props) {
               }`}
             >
               <page.icon className="size-[18px] shrink-0" />
-              {page.label}
+              <span className="mr-auto whitespace-nowrap">{page.label}</span>
+              <Count value={waiting[page.path]} />
             </Link>
           ))}
         </div>

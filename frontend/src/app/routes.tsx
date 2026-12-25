@@ -48,7 +48,7 @@ export interface Page {
   path: string;
   label: string;
   icon: LucideIcon;
-  group: "Cá nhân" | "Duyệt và xác nhận" | "Quản lý" | "Thiết lập";
+  group: "Cá nhân" | "Duyệt và xác nhận" | "Hội đồng" | "Quản lý" | "Thiết lập";
   visible: (me: Me) => boolean;
   element: ReactNode;
   detail?: ReactNode;
@@ -89,7 +89,7 @@ export const PAGES: Page[] = [
     path: "/outline-minutes",
     label: "Biên bản đề cương",
     icon: ScrollText,
-    group: "Duyệt và xác nhận",
+    group: "Hội đồng",
     visible: (me) => me.duties.outline_secretary,
     element: <OutlineMinutes />,
     detail: <OutlineMinutesDetail />,
@@ -98,7 +98,7 @@ export const PAGES: Page[] = [
     path: "/ballots",
     label: "Biên bản kiểm phiếu",
     icon: BookOpenCheck,
-    group: "Duyệt và xác nhận",
+    group: "Hội đồng",
     visible: (me) => me.duties.ballot_secretary,
     element: <BallotMinutes />,
     detail: <BallotMinutesDetail />,

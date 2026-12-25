@@ -1,6 +1,25 @@
 import type { Page } from "../app/routes";
 
-export const FOLDED = "Thiết lập";
+const FOLDED: Page["group"][] = ["Hội đồng", "Thiết lập"];
+
+export interface MenuItem {
+  label: string;
+  pages: Page[];
+}
+
+export function menuOf(pages: Page[]): MenuItem[] {
+  const items: MenuItem[] = [];
+  for (const page of pages) {
+    const same = FOLDED.includes(page.group) && items.find((item) => item.pages[0]?.group === page.group);
+    if (same) {
+      same.label = page.group;
+      same.pages.push(page);
+    } else {
+      items.push({ label: page.label, pages: [page] });
+    }
+  }
+  return items;
+}
 
 export type Fit = "roomy" | "crowded" | "packed";
 
@@ -8,8 +27,7 @@ const ROOMY = 5;
 const CROWDED = 7;
 
 export function fitOf(pages: Page[]): Fit {
-  const direct = pages.filter((page) => page.group !== FOLDED).length;
-  const items = direct + Number(direct < pages.length);
+  const items = menuOf(pages).length;
   if (items <= ROOMY) {
     return "roomy";
   }
