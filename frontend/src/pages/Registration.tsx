@@ -16,7 +16,7 @@ import { FormPaper } from "../components/paper/FormPaper";
 import { SignaturePad } from "../components/SignaturePad";
 import { Strip } from "../components/Strip";
 import { useLoad } from "../hooks/useLoad";
-import { filePath, isEditable, type RegistrationForm } from "../model/form";
+import { filePath, isEditable, type RegistrationForm, subjectOf } from "../model/form";
 import { get, post, put, upload } from "../services/api";
 
 interface Opened {
@@ -108,7 +108,7 @@ function SendSection({ form, onChange }: SendProps) {
           />
         </Field>
         <Field label="Chữ ký của bạn" error={checked && !signature ? "Hãy ký trước khi gửi." : undefined}>
-          <SignaturePad onChange={setSignature} />
+          <SignaturePad subject={subjectOf(form)} onChange={setSignature} />
         </Field>
         <div className="flex justify-end">
           <Button kind="primary" loading={sending} disabled={Boolean(file)} onClick={() => void send()}>

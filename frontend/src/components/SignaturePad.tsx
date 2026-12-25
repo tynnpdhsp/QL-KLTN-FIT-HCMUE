@@ -1,9 +1,9 @@
-import { Eraser } from "lucide-react";
+import { Eraser, Smartphone } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { useField } from "./Field";
+import { PhoneSigning } from "./PhoneSigning";
 
-const HEIGHT = 170;
 const INK = "#11265c";
 const MARGIN = 8;
 
@@ -38,13 +38,21 @@ function crop(canvas: HTMLCanvasElement, box: Box, ratio: number): string {
   return copy.toDataURL("image/png");
 }
 
-export function SignaturePad({ onChange }: { onChange: (image: string | null) => void }) {
+interface Props {
+  onChange: (image: string | null) => void;
+  subject?: string;
+  height?: number;
+}
+
+export function SignaturePad({ onChange, subject, height = 170 }: Props) {
   const field = useField();
   const canvas = useRef<HTMLCanvasElement>(null);
   const last = useRef<Point | null>(null);
   const box = useRef<Box | null>(null);
   const ratio = useRef(1);
   const [signed, setSigned] = useState(false);
+  const [received, setReceived] = useState<string>();
+  const [phoning, setPhoning] = useState(false);
 
   useEffect(() => {
     const element = canvas.current;
@@ -54,7 +62,7 @@ export function SignaturePad({ onChange }: { onChange: (image: string | null) =>
     }
     ratio.current = Math.min(window.devicePixelRatio || 1, 2);
     element.width = element.clientWidth * ratio.current;
-    element.height = HEIGHT * ratio.current;
+    element.height = height * ratio.current;
     pen.scale(ratio.current, ratio.current);
     pen.lineWidth = 2.6;
     pen.lineCap = "round";
@@ -100,8 +108,16 @@ export function SignaturePad({ onChange }: { onChange: (image: string | null) =>
     const element = canvas.current;
     element?.getContext("2d")?.clearRect(0, 0, element.width, element.height);
     box.current = null;
+    setReceived(undefined);
     setSigned(false);
     onChange(null);
+  }
+
+  function receive(image: string) {
+    setReceived(image);
+    setSigned(true);
+    setPhoning(false);
+    onChange(image);
   }
 
   return (
@@ -109,13 +125,18 @@ export function SignaturePad({ onChange }: { onChange: (image: string | null) =>
       <canvas
         ref={canvas}
         aria-label="Ô ký"
-        style={{ height: HEIGHT }}
+        style={{ height }}
         className="block w-full cursor-crosshair touch-none"
         onPointerDown={start}
         onPointerMove={draw}
         onPointerUp={stop}
         onPointerCancel={stop}
       />
+      {received && (
+        <div className="absolute inset-0 flex items-center justify-center rounded-control bg-white p-6">
+          <img src={received} alt="Chữ ký gửi từ điện thoại" className="max-h-full max-w-full" />
+        </div>
+      )}
       {signed ? (
         <div className="absolute top-1.5 right-1.5">
           <Button kind="text" icon={<Eraser />} onClick={clear}>
@@ -123,8 +144,18 @@ export function SignaturePad({ onChange }: { onChange: (image: string | null) =>
           </Button>
         </div>
       ) : (
-        <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-hint">Ký vào ô này</p>
+        <>
+          <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-hint">Ký vào ô này</p>
+          {subject && (
+            <div className="absolute right-1.5 bottom-1.5 hidden pointer-fine:block">
+              <Button kind="text" icon={<Smartphone />} onClick={() => setPhoning(true)}>
+                Ký trên điện thoại
+              </Button>
+            </div>
+          )}
+        </>
       )}
+      {phoning && subject && <PhoneSigning subject={subject} onSigned={receive} onClose={() => setPhoning(false)} />}
     </div>
   );
 }

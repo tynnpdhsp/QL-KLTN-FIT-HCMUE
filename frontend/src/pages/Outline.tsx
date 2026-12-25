@@ -17,7 +17,7 @@ import { Panel } from "../components/Panel";
 import { FormPaper } from "../components/paper/FormPaper";
 import { Strip } from "../components/Strip";
 import { useLoad } from "../hooks/useLoad";
-import { filePath, isEditable } from "../model/form";
+import { filePath, isEditable, subjectOf } from "../model/form";
 import { FAILED, MAX_WEEKS, type OutlineForm, resubmitNote } from "../model/outline";
 import { isWithin } from "../model/period";
 import { get, post, put, upload } from "../services/api";
@@ -185,6 +185,7 @@ function Editor({ form, onChange }: EditorProps) {
         </div>
       </Section>
       <SignSection
+        subject={subjectOf(form)}
         action="Gửi đề cương"
         title="Gửi đề cương này?"
         text={`Đề cương được chuyển tới ${lecturer}. Bạn rút đề cương về để sửa được khi GVHD chính chưa cho ý kiến.`}

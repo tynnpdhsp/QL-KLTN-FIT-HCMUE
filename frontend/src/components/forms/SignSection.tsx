@@ -7,6 +7,7 @@ import { Strip } from "../Strip";
 import { Section } from "./FormSheet";
 
 interface Props {
+  subject: string;
   action: string;
   title: string;
   text: string;
@@ -23,7 +24,7 @@ function showFirstError() {
   requestAnimationFrame(() => document.querySelector("main [aria-invalid=true]")?.scrollIntoView({ block: "center" }));
 }
 
-export function SignSection({ action, title, text, done, valid, savable = true, busy, onCheck, onSave, onSend }: Props) {
+export function SignSection({ subject, action, title, text, done, valid, savable = true, busy, onCheck, onSave, onSend }: Props) {
   const [signature, setSignature] = useState<string | null>(null);
   const [checked, setChecked] = useState(false);
   const [failure, setFailure] = useState<string>();
@@ -67,7 +68,7 @@ export function SignSection({ action, title, text, done, valid, savable = true, 
       <div className="space-y-5">
         {failure && <Strip tone="error">{failure}</Strip>}
         <Field label="Chữ ký của bạn" error={checked && !signature ? "Hãy ký trước khi gửi." : undefined}>
-          <SignaturePad onChange={setSignature} />
+          <SignaturePad subject={subject} onChange={setSignature} />
         </Field>
         <div className="flex flex-wrap justify-end gap-3">
           <Button loading={running === "save"} disabled={busy || Boolean(running)} onClick={() => void save()}>

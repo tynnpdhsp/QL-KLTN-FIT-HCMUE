@@ -13,7 +13,7 @@ import { PageHead } from "../components/PageHead";
 import { PageState } from "../components/PageState";
 import { FormPaper } from "../components/paper/FormPaper";
 import { useLoad } from "../hooks/useLoad";
-import { isEditable } from "../model/form";
+import { isEditable, subjectOf } from "../model/form";
 import { CONCLUSIONS, FAILED, type MinutesForm, resubmitNote } from "../model/outline";
 import { get, post, put } from "../services/api";
 
@@ -80,6 +80,7 @@ function Editor({ form, path, onChange }: EditorProps) {
         </div>
       </Section>
       <SignSection
+        subject={subjectOf(form)}
         action="Gửi biên bản"
         title="Gửi biên bản này?"
         text={`Biên bản được chuyển tới Chủ tịch hội đồng ${chair ?? ""}. Bạn chỉ sửa được khi biên bản bị trả về.`}

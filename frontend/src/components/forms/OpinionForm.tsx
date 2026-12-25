@@ -1,5 +1,5 @@
 import { type Dispatch, type FormEvent, type SetStateAction, useState } from "react";
-import { type FormDetail, isRegistration, type Opinion, overloadOf, waitingLevel } from "../../model/form";
+import { type FormDetail, isRegistration, type Opinion, overloadOf, subjectOf, waitingLevel } from "../../model/form";
 import { post } from "../../services/api";
 import { Button } from "../Button";
 import { confirm, toast } from "../feedback";
@@ -101,7 +101,7 @@ export function OpinionForm({ form, opinion, onChange, onDone }: Props) {
         <TextArea rows={3} value={comment} onChange={(value) => set({ comment: value })} />
       </Field>
       <Field label="Chữ ký" error={checked ? signatureError : undefined}>
-        <SignaturePad onChange={(image) => set({ signature: image })} />
+        <SignaturePad subject={subjectOf(form)} onChange={(image) => set({ signature: image })} />
       </Field>
       <div className="flex justify-end">
         <Button kind="primary" submit loading={sending}>

@@ -14,7 +14,7 @@ import { FormPaper } from "../components/paper/FormPaper";
 import { Cell, type Column, Table } from "../components/Table";
 import { useLoad } from "../hooks/useLoad";
 import { type Ballot, type BallotForm, isScore, MAX_BALLOTS, tally } from "../model/ballot";
-import { isEditable } from "../model/form";
+import { isEditable, subjectOf } from "../model/form";
 import { isWithin } from "../model/period";
 import { get, post, put } from "../services/api";
 
@@ -125,6 +125,7 @@ function Editor({ form, path, onChange }: EditorProps) {
         </div>
       </Section>
       <SignSection
+        subject={subjectOf(form)}
         action="Gửi biên bản"
         title="Gửi biên bản này?"
         text={`Biên bản được chuyển tới Trưởng ban kiểm phiếu ${head ?? ""}. Bạn chỉ sửa được khi biên bản bị trả về.`}

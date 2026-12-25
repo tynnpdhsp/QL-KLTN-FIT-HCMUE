@@ -132,7 +132,7 @@ export default function Showcase() {
               </div>
               <div className="sm:col-span-2">
                 <Field label="Chữ ký" hint={signature ? "Đã ký." : undefined}>
-                  <SignaturePad onChange={setSignature} />
+                  <SignaturePad subject="Trang mẫu" onChange={setSignature} />
                 </Field>
               </div>
             </div>

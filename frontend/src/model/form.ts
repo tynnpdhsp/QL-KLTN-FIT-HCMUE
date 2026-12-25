@@ -130,6 +130,10 @@ export function waitingLevel(form: { levels: LevelInfo[] }): string | undefined 
   return form.levels.find((level) => level.state === "waiting")?.name;
 }
 
+export function subjectOf(form: FormDetail): string {
+  return `${form.title}, SV ${form.student.name}`;
+}
+
 export function rankOf({ title, degree }: Lecturer): string {
   return [title, degree].filter(Boolean).join(", ");
 }

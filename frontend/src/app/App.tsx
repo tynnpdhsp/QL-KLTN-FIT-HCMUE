@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { matchPath, Navigate, Route, Routes, useLocation } from "react-router";
 import { LoadError } from "../components/LoadError";
 import { AppLayout } from "../layout/AppLayout";
 import { ForgotPassword } from "../pages/ForgotPassword";
 import { Login } from "../pages/Login";
+import { PhoneSign } from "../pages/PhoneSign";
 import { SetPassword } from "../pages/SetPassword";
 import { pagesFor } from "./routes";
 import { useSession } from "./session";
@@ -22,6 +23,10 @@ export function App() {
     window.scrollTo(0, 0);
   }, [me, active, pathname]);
 
+  const signing = matchPath("/sign/:code", pathname);
+  if (signing?.params.code) {
+    return <PhoneSign code={signing.params.code} />;
+  }
   if (pathname === "/set-password") {
     return <SetPassword />;
   }
