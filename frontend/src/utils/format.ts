@@ -4,6 +4,11 @@ export function today(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(new Date());
 }
 
+export function nowText(): string {
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, timeStyle: "short" }).format(new Date());
+  return `${today()}T${time}`;
+}
+
 export function date(value: string | null | undefined): string {
   if (!value) {
     return "";

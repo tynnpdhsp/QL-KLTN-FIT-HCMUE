@@ -18,6 +18,7 @@ import {
   SquareCheckBig,
   Tags,
   UserRound,
+  Users as UsersIcon,
   UsersRound,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -33,6 +34,8 @@ import { MyThesis } from "../pages/MyThesis";
 import { MyTopics } from "../pages/MyTopics";
 import { OpenTopics } from "../pages/OpenTopics";
 import { Outline } from "../pages/Outline";
+import { OutlineCouncilDetail } from "../pages/OutlineCouncilDetail";
+import { OutlineCouncils } from "../pages/OutlineCouncils";
 import { OutlineMinutes } from "../pages/OutlineMinutes";
 import { OutlineMinutesDetail } from "../pages/OutlineMinutesDetail";
 import { OutlineReviewDetail } from "../pages/OutlineReviewDetail";
@@ -123,6 +126,15 @@ export const PAGES: Page[] = [
     visible: has("Quản trị"),
     element: <Periods />,
     detail: <PeriodDetail />,
+  },
+  {
+    path: "/outline-councils",
+    label: "Hội đồng đề cương",
+    icon: UsersIcon,
+    group: "Hội đồng",
+    visible: has("Quản trị"),
+    element: <OutlineCouncils />,
+    detail: <OutlineCouncilDetail />,
   },
   { path: "/scans", label: "Kết quả quét", icon: ScanSearch, group: "Quản lý", visible: has("Quản trị"), element: <Scans /> },
   {

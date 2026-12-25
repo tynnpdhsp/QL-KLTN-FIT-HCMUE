@@ -124,8 +124,8 @@ export function DateTimeInput({ value, onChange, dateOnly, defaultTime = "23:59"
   }
 
   return (
-    <div className="flex gap-2">
-      <div className="relative min-w-0 flex-1">
+    <div className="flex flex-wrap gap-2">
+      <div className="relative min-w-0 flex-1 basis-40">
         <input
           type="text"
           inputMode="numeric"
