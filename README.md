@@ -70,6 +70,17 @@ python -m sample
 
 Lệnh này xóa cơ sở dữ liệu trên máy, cài lại rồi nạp dữ liệu. Chạy lại khi cần dữ liệu sạch.
 
+## Cài hệ thống trống
+
+Cách này dùng khi đưa hệ thống vào dùng thật. Cơ sở dữ liệu phải trống, không nạp dữ liệu mẫu.
+
+```
+cd backend
+python -m app.setup --name "Nguyễn Văn A" --email quantri@truong.edu.vn
+```
+
+Lệnh này tạo các bảng, bảy vai trò, ba ngành, bốn bộ môn và một tài khoản Quản trị, rồi in ra đường dẫn đặt mật khẩu. Quản trị đặt mật khẩu, đăng nhập rồi tạo các tài khoản khác ở trang Tài khoản.
+
 ## Chạy
 
 Mở hai cửa sổ dòng lệnh. Cửa sổ thứ nhất chạy backend:
@@ -97,7 +108,7 @@ Dừng cơ sở dữ liệu và hộp thư bằng `docker compose stop`. Dữ li
 
 ## Tài khoản mẫu
 
-Mọi tài khoản có mật khẩu `Kltn@2026`.
+Mọi tài khoản có mật khẩu `Kltn@2026`, trừ `sv20@fit.test`.
 
 | Email | Vai trò |
 |---|---|
@@ -107,7 +118,12 @@ Mọi tài khoản có mật khẩu `Kltn@2026`.
 | `hotro@fit.test` | Hỗ trợ kỹ thuật |
 | `bm01@fit.test` đến `bm04@fit.test` | GV và Bộ môn |
 | `gv01@fit.test` đến `gv06@fit.test` | GV |
+| `gv07@fit.test` | GV ngoài trường, không có bộ môn |
 | `sv01@fit.test` đến `sv18@fit.test` | SV, mỗi SV đang ở một bước của đợt khóa luận |
+| `sv19@fit.test` | SV chưa có trong đợt khóa luận |
+| `sv20@fit.test` | SV chưa có trong đợt khóa luận, chưa đặt mật khẩu |
+
+Hai tệp `danh_sach_sv.xlsx`, `danh_sach_gv.xlsx` trong thư mục `backend/sample/files` dùng để thử tải danh sách lên. Mỗi tệp có vài dòng sai để xem hệ thống báo lỗi.
 
 ## Kiểm tra
 
@@ -135,7 +151,7 @@ backend/
   app/api/             đường dẫn API
   app/business/        lớp nghiệp vụ
   app/data/            truy cập dữ liệu
-  app/infrastructure/  lưu tệp, email, mật khẩu, xuất .docx
+  app/infrastructure/  lưu tệp, email, mật khẩu, xuất .docx, đọc .xlsx
   app/templates/       biểu mẫu của khoa
   sample/              dữ liệu mẫu
   tests/               kiểm thử
