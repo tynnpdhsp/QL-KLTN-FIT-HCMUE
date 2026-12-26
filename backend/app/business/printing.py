@@ -13,7 +13,17 @@ if TYPE_CHECKING:
     from app.business.form import Form
 
 BLANK = "……"
-STUDENT_FACTS = ("name", "code", "birthplace", "address", "phone", "email")
+STUDENT_FACTS = (
+    "name",
+    "code",
+    "birthplace",
+    "address",
+    "phone",
+    "email",
+    "course",
+    "class_name",
+    "program",
+)
 GUIDE_FACTS = ("name", "degree", "workplace", "address", "phone", "email")
 RANKS = {
     Title.PROFESSOR: "GS.",
@@ -45,6 +55,9 @@ def print_student(student: Student) -> dict[str, str]:
         "address": student.address or "",
         "phone": student.phone or "",
         "email": student.email,
+        "course": student.course,
+        "class_name": student.class_name,
+        "program": student.program,
     }
 
 

@@ -59,6 +59,9 @@ CHOSEN = {
     25: ("gv03", "Thiết kế trò chơi ôn tập Tin học lớp 7"),
     26: ("gv06", "Mô phỏng mạng máy tính phục vụ giảng dạy"),
     27: ("gv03", "Xây dựng ngân hàng câu hỏi Tin học lớp 11"),
+    28: ("gv06", "Xây dựng hệ thống cảnh báo sự cố mạng cho toàn trường"),
+    29: ("gv04", "Thiết kế bài giảng tương tác cho môn Tin học lớp 8"),
+    30: ("gv04", "Xây dựng ứng dụng học tiếng Anh chuyên ngành"),
 }
 OLD = {
     1: ("gv01", "Tìm kiếm ngữ nghĩa trên kho tài liệu của khoa"),

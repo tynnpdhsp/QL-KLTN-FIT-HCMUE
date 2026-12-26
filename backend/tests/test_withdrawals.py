@@ -40,7 +40,7 @@ def test_withdrawn_registration_is_free_to_change(client_as, session, ink):
     assert changed.status_code == 200
     sent = student.post(f"{MINE}/submit", json={"signature": ink}).json()
     assert (sent["status"], sent["can_withdraw"]) == ("Chờ GVHD chính", True)
-    assert [item["id"] for item in waiting_of(client_as("gv04"))] == [form.id]
+    assert form.id in [item["id"] for item in waiting_of(client_as("gv04"))]
 
 
 def test_topic_may_be_taken_while_the_form_is_withdrawn(client_as, session, sample_file, ink):

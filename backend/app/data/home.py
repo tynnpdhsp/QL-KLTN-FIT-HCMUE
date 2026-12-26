@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.business.ballot import BallotMinutes
 from app.business.council import GradingCouncil
+from app.business.extension import ExtensionRequest
 from app.business.form import Form
 from app.business.outline import Outline, OutlineMinutes
 from app.business.period import Enrollment, Period
@@ -52,7 +53,7 @@ class HomeDB:
             select(Thesis.id)
             .join(Thesis.enrollment)
             .outerjoin(ScanResult, ScanResult.thesis_id == Thesis.id)
-            .where(Enrollment.period_id == period.id)
+            .where(Enrollment.period_id == period.id, Thesis.round_id == Enrollment.round_id)
         )
         return self.count(query.where(ScanResult.id.is_(None)) if unscanned else query)
 
@@ -92,6 +93,9 @@ class HomeDB:
         minutes = select(OutlineMinutes).where(OutlineMinutes.outline_id.in_(outlined))
         for form in self.session.scalars(minutes.order_by(OutlineMinutes.id)):
             outlined[form.outline_id].minutes = form
+        requests = select(ExtensionRequest).where(ExtensionRequest.enrollment_id.in_(found))
+        for request in self.session.scalars(requests):
+            found[request.enrollment_id].extension = request
         theses = select(Thesis).join(Thesis.enrollment)
         theses = theses.where(
             Thesis.enrollment_id.in_(found), Thesis.round_id == Enrollment.round_id

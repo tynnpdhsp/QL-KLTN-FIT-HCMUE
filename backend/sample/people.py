@@ -54,6 +54,9 @@ STUDENTS = (
     "Hà Ngọc Trâm",
     "La Chí Bảo",
     "Thái Thu Ngân",
+    "Trịnh Quốc Huy",
+    "Lâm Khánh Vân",
+    "Nguyễn Đình Phong",
 )
 NEW_STUDENT = "sv20"
 

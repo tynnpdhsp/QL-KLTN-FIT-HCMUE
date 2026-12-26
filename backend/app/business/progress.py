@@ -9,6 +9,7 @@ from typing import Literal
 
 from app.business.ballot import BallotMinutes
 from app.business.council import GradingCouncil
+from app.business.extension import ExtensionRequest
 from app.business.outline import Outline, OutlineMinutes
 from app.business.period import Deadline, Enrollment, show
 from app.business.printing import show_score
@@ -36,6 +37,7 @@ PAGES = {
     StepName.THESIS: "/thesis",
     StepName.DEFENCE: "/thesis",
 }
+EXTENSION = "/extension"
 
 
 @dataclass
@@ -66,6 +68,7 @@ class Progress:
     thesis: Thesis | None = None
     council: GradingCouncil | None = None
     ballot: BallotMinutes | None = None
+    extension: ExtensionRequest | None = None
 
     @property
     def current(self) -> StepName | None:
@@ -77,6 +80,10 @@ class Progress:
             StepName.DEFENCE: self.ballot and self.ballot.status == FormStatus.DONE,
         }
         return next((name for name in StepName if not done[name]), None)
+
+    @property
+    def doing(self) -> str:
+        return DOING[self.current] if self.current else FINISHED
 
     @property
     def is_outlined(self) -> bool:
@@ -130,6 +137,11 @@ class Progress:
         }
         if self.current is None:
             return Task("Bạn đã bảo vệ khóa luận", f"Điểm khóa luận: {self.status}.")
+        if self.extension and self.extension.waiting_level and self.council is None:
+            note = "Đơn được đồng ý thì bạn nộp khóa luận ở đợt báo cáo 2."
+            return Task(
+                f"Đơn gia hạn đang chờ {self.extension.waiting_level}", note, "Xem đơn", EXTENSION
+            )
         return makers[self.current](deadlines)
 
     def registration_task(self, deadlines: Mapping[DeadlineName, Deadline]) -> Task:
@@ -187,13 +199,32 @@ class Progress:
             and not deadline.is_locked()
         )
 
+    def extension_task(self, deadlines: Mapping[DeadlineName, Deadline]) -> Task | None:
+        """SV còn phải nộp khóa luận: sửa đơn bị trả về, hoặc quá hạn nộp thì lập đơn."""
+        deadline = deadlines.get(DeadlineName.EXTENSION)
+        if deadline is None or deadline.is_locked():
+            return None
+        if self.extension and self.extension.status == FormStatus.REJECTED:
+            note = "Xem ý kiến trên đơn, sửa rồi gửi lại."
+            return Task("Đơn gia hạn bị trả về", note, "Sửa đơn", EXTENSION, deadline.due_at)
+        if deadlines[DeadlineName.THESIS].is_locked():
+            note = "Đã qua hạn nộp khóa luận. Đơn được đồng ý thì bạn nộp ở đợt báo cáo 2."
+            return Task("Lập đơn gia hạn", note, "Lập đơn gia hạn", EXTENSION, deadline.due_at)
+        return None
+
     def thesis_task(self, deadlines: Mapping[DeadlineName, Deadline]) -> Task:
         due_at, page = deadlines[DeadlineName.THESIS].due_at, PAGES[StepName.THESIS]
         number, revised = self.enrollment.round.number, deadlines[DeadlineName.REVISED_OUTLINE]
+        extended = self.extension_task(deadlines)
+        owes_thesis = self.thesis is None or self.thesis.scan is not None
+        if extended and owes_thesis:
+            return extended
         if self.owes_revision(revised):
             note = "Hội đồng thông qua đề cương nhưng yêu cầu chỉnh sửa theo góp ý."
             title, action = "Nộp đề cương đã chỉnh sửa", "Nộp bản đã chỉnh sửa"
             return Task(title, note, action, PAGES[StepName.OUTLINE], revised.due_at)
+        if owes_thesis and deadlines[DeadlineName.THESIS].is_locked():
+            return Task("Đã qua hạn nộp khóa luận", "", "Xem khóa luận", page, due_at)
         if self.thesis is None:
             note = f"Bạn thuộc đợt báo cáo {number}. Cần tệp .docx và tệp .pdf."
             return Task("Nộp khóa luận", note, "Nộp khóa luận", page, due_at)
@@ -215,5 +246,5 @@ class Progress:
 
 
 def count_steps(progresses: Iterable[Progress]) -> dict[str, int]:
-    counts = Counter(DOING[item.current] if item.current else FINISHED for item in progresses)
+    counts = Counter(item.doing for item in progresses)
     return {name: counts[name] for name in (*DOING.values(), FINISHED)}

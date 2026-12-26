@@ -6,8 +6,10 @@ from sqlalchemy.orm import Session, selectin_polymorphic, selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
 from app.business.ballot import BallotMinutes
+from app.business.change import TopicChange
 from app.business.council import CouncilMember, GradingCouncil, OutlineCouncil
 from app.business.errors import Missing
+from app.business.extension import ExtensionRequest
 from app.business.form import Approval, ApprovalForm, Form, Signature
 from app.business.outline import Outline, OutlineMinutes
 from app.business.period import Enrollment, Period
@@ -19,7 +21,7 @@ from app.business.thesis import Thesis
 from app.business.topic import Topic
 from app.business.user import Student, User
 from app.data.log import ActivityLogDB, EmailDB
-from app.data.period import DeadlineDB
+from app.data.period import DeadlineDB, EnrollmentDB
 from app.data.supervisor import SupervisorDB
 from app.data.topic import TopicDB
 from app.data.user import UserDB
@@ -56,6 +58,8 @@ def with_cases() -> list[LoaderOption]:
     ballots = selectinload(BallotMinutes.council)
     enrollments = (
         selectinload(Registration.enrollment),
+        selectinload(TopicChange.enrollment),
+        selectinload(ExtensionRequest.enrollment),
         selectinload(Outline.enrollment),
         minutes.selectinload(Outline.enrollment),
         ballots.selectinload(GradingCouncil.thesis).selectinload(Thesis.enrollment),
@@ -90,6 +94,8 @@ def in_period(period: Period) -> ColumnElement[bool]:
     councils = select(GradingCouncil.id).where(GradingCouncil.period_id == period.id)
     places = {
         Registration: Registration.enrollment_id.in_(enrolled),
+        TopicChange: TopicChange.enrollment_id.in_(enrolled),
+        ExtensionRequest: ExtensionRequest.enrollment_id.in_(enrolled),
         Outline: Outline.enrollment_id.in_(enrolled),
         OutlineMinutes: OutlineMinutes.outline_id.in_(outlines),
         BallotMinutes: BallotMinutes.council_id.in_(councils),
@@ -103,6 +109,7 @@ class FormDB:
         self.session = session
         self.users = UserDB(session)
         self.topics = TopicDB(session)
+        self.enrollments = EnrollmentDB(session)
         self.deadlines = DeadlineDB(session)
         self.supervisors = SupervisorDB(session)
         self.emails = EmailDB(session)
@@ -193,6 +200,14 @@ class FormDB:
 
     def find_outline(self, enrollment: Enrollment) -> Outline | None:
         query = select(Outline).where(Outline.enrollment_id == enrollment.id)
+        return self.session.scalars(query).one_or_none()
+
+    def read_changes(self, enrollment: Enrollment) -> Sequence[TopicChange]:
+        query = select(TopicChange).where(TopicChange.enrollment_id == enrollment.id)
+        return self.session.scalars(query.order_by(TopicChange.id.desc())).all()
+
+    def find_extension(self, enrollment: Enrollment) -> ExtensionRequest | None:
+        query = select(ExtensionRequest).where(ExtensionRequest.enrollment_id == enrollment.id)
         return self.session.scalars(query).one_or_none()
 
     def find_ballot_minutes(self, council: GradingCouncil) -> BallotMinutes | None:

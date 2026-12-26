@@ -190,9 +190,9 @@ def test_two_clicks_make_one_thesis(race, files):
 def test_admin_lists_theses_by_result(client_as, session):
     admin = client_as("quantri")
     assert listed(admin, session, "Chưa quét") == ["13"]
-    assert listed(admin, session, "Chưa đạt") == ["14"]
+    assert listed(admin, session, "Chưa đạt") == ["14", "29"]
     assert listed(admin, session, "Đạt") == ["15", "16", "17"]
-    assert listed(admin, session) == ["13", "14", "15", "16", "17"]
+    assert listed(admin, session) == ["13", "14", "15", "16", "17", "29"]
     round_id = PeriodDB(session).current().rounds[0].id
     row = admin.get("/api/theses", params={"round_id": round_id}).json()[2]
     assert row["student"] == {"code": "49.01.104.915", "name": "Dương Hồng Phúc"}

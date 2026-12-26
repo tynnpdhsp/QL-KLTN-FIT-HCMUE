@@ -256,6 +256,12 @@ COMMENT ON TABLE completed_tasks IS 'Công việc đã hoàn thành';
 COMMENT ON COLUMN completed_tasks.report_id IS 'Mã báo cáo tiến độ';
 COMMENT ON COLUMN completed_tasks.task_id IS 'Mã công việc';
 
+COMMENT ON TABLE report_files IS 'Tệp đính kèm của báo cáo tiến độ';
+COMMENT ON COLUMN report_files.id IS 'Mã tệp đính kèm';
+COMMENT ON COLUMN report_files.name IS 'Tên tệp';
+COMMENT ON COLUMN report_files.file IS 'Tệp';
+COMMENT ON COLUMN report_files.report_id IS 'Mã báo cáo tiến độ';
+
 COMMENT ON TABLE councils IS 'Hội đồng';
 COMMENT ON COLUMN councils.id IS 'Mã hội đồng';
 COMMENT ON COLUMN councils.meets_at IS 'Thời gian họp';

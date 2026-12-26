@@ -17,14 +17,14 @@ def cards(client):
 
 @pytest.mark.parametrize(
     ("account", "count"),
-    [("gv01", 1), ("gv02", 2), ("gv07", 1), ("bm01", 1), ("bm02", 1), ("bcnkhoa", 1), ("gv06", 1)],
+    [("gv01", 1), ("gv02", 2), ("gv07", 1), ("bm01", 1), ("bm02", 1), ("bcnkhoa", 1), ("gv06", 2)],
 )
 def test_each_approver_has_waiting_forms(client_as, account, count):
     assert cards(client_as(account))["Biểu mẫu chờ xác nhận"] == count
 
 
 def test_nobody_else_is_waited_for(client_as):
-    assert cards(client_as("gv04"))["Biểu mẫu chờ xác nhận"] == 0
+    assert cards(client_as("gv05"))["Biểu mẫu chờ xác nhận"] == 0
 
 
 def test_department_sees_its_waiting_topics(client_as):
@@ -33,7 +33,7 @@ def test_department_sees_its_waiting_topics(client_as):
 
 
 def test_staff_cards(client_as):
-    expected = {"SV của đợt": len(ENROLLED), "Đề tài đã duyệt": 27, "Khóa luận đã nộp": 5}
+    expected = {"SV của đợt": len(ENROLLED), "Đề tài đã duyệt": 30, "Khóa luận đã nộp": 6}
     assert cards(client_as("quantri")) == expected
     assert cards(client_as("thukykhoa")) == expected
     assert cards(client_as("bcnkhoa")) == {"Biểu mẫu chờ xác nhận": 1, **expected}
@@ -78,15 +78,15 @@ def test_charts_count_every_student_once(client_as):
     assert bars(client_as("bcnkhoa"), "Tiến độ của SV trong đợt") == {
         "Đang đăng ký đề tài": 9,
         "Đang làm đề cương": 8,
-        "Đang làm khóa luận": 5,
+        "Đang làm khóa luận": 8,
         "Chờ bảo vệ": 2,
         "Đã bảo vệ": 1,
     }
     assert bars(client_as("quantri"), "Số SV theo bộ môn phụ trách đề tài") == {
         "Khoa học Máy tính": 8,
-        "Hệ thống Thông tin và Mạng Truyền thông": 10,
+        "Hệ thống Thông tin và Mạng Truyền thông": 11,
         "Phương pháp Giảng dạy Tin học": 3,
-        "Công nghệ Giáo dục": 2,
+        "Công nghệ Giáo dục": 4,
     }
     department = bars(client_as("bm01"), "Tiến độ của SV làm đề tài của bộ môn")
     assert sum(department.values()) == 8
@@ -136,6 +136,9 @@ def test_deadline_locks_after_its_time(client_as, at):
         (25, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
         (26, "Hoàn thành", "Không thông qua", "Chưa nộp", "Chưa có"),
         (27, "Hoàn thành", "Chờ hội đồng", "Chưa nộp", "Chưa có"),
+        (28, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
+        (29, "Hoàn thành", "Hoàn thành", "Chưa đạt", "Chưa có"),
+        (30, "Hoàn thành", "Hoàn thành", "Chưa nộp", "Chưa có"),
     ],
 )
 def test_each_student_stops_at_one_step(client_as, number, registration, outline, thesis, defence):
@@ -161,6 +164,9 @@ def test_each_student_stops_at_one_step(client_as, number, registration, outline
         (14, "Kết quả quét chưa đạt", "/thesis", True),
         (15, "Chờ kết quả bảo vệ", "/thesis", False),
         (17, "Bạn đã bảo vệ khóa luận", "", False),
+        (28, "Nộp khóa luận", "/thesis", True),
+        (29, "Đơn gia hạn đang chờ GVHD chính", "/extension", False),
+        (30, "Đơn gia hạn bị trả về", "/extension", True),
     ],
 )
 def test_each_student_is_told_the_next_thing_to_do(client_as, number, title, path, due):
@@ -222,7 +228,7 @@ def waiting(client):
         ("bm01", {"/approvals": 1, "/topic-reviews": 1}),
         ("gv03", {"/outline-reviews": 1, "/outline-minutes": 1}),
         ("gv05", {"/ballots": 1}),
-        ("gv04", {"/outline-reviews": 1}),
+        ("gv04", {"/approvals": 1, "/outline-reviews": 1}),
         ("bm04", {"/outline-reviews": 2}),
         ("sv01", {}),
         ("thukykhoa", {}),

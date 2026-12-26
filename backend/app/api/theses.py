@@ -53,6 +53,7 @@ class StudentOut(Out):
 class RowOut(ThesisOut):
     student: StudentOut
     topic: str
+    outdated: bool
 
 
 def show(thesis: Thesis, has_council: bool) -> ThesisOut:
@@ -67,6 +68,7 @@ def show_row(thesis: Thesis, has_council: bool) -> RowOut:
         scan=ScanOut.model_validate(thesis.scan) if thesis.scan else None,
         student=StudentOut.model_validate(thesis.enrollment.student),
         topic=thesis.enrollment.registration.topic.title,
+        outdated=thesis.is_outdated(),
     )
 
 
@@ -76,7 +78,7 @@ def read_deadline(enrollment: Enrollment, session: Session) -> Deadline:
 
 
 def show_state(enrollment: Enrollment, session: Session) -> StateOut:
-    state = StateOut(round=None, max_file_mb=enrollment.period.max_file_mb or 20)
+    state = StateOut(round=None, max_file_mb=enrollment.period.file_limit)
     if enrollment.round is None:
         return state
     theses, deadline = ThesisDB(session), read_deadline(enrollment, session)
@@ -102,8 +104,9 @@ def submit_mine(
     docx: UploadFile | None = None,
     pdf: UploadFile | None = None,
 ) -> StateOut:
-    theses, deadline = ThesisDB(session), read_deadline(enrollment, session)
+    theses = ThesisDB(session)
     theses.lock(enrollment)
+    deadline = read_deadline(enrollment, session)
     thesis = theses.read_of(enrollment, deadline.round)
     if thesis:
         thesis.resubmit(theses, deadline, docx, pdf)

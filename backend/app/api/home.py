@@ -105,7 +105,7 @@ def guided_card(lecturer: Lecturer, guided: Sequence[Enrollment], session: Sessi
     if quota:
         load = f"{count_load(guided):.1f}".replace(".", ",").removesuffix(",0")
         note = f"tính {load} trên mức tối đa {quota} SV"
-    return Card(label="SV đang hướng dẫn", value=len(guided), note=note)
+    return Card(label="SV đang hướng dẫn", value=len(guided), note=note, path="/progress")
 
 
 def cards_of(user: User, period: Period, session: Session) -> list[Card]:

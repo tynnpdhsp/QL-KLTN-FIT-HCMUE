@@ -91,6 +91,9 @@ class Thesis(Base):
         self.docx, self.pdf = keys
         self.submitted_at = now()
 
+    def is_outdated(self) -> bool:
+        return self.round_id != self.enrollment.round_id
+
     def attach_scan(
         self,
         theses: ThesisDB,
@@ -104,6 +107,8 @@ class Thesis(Base):
         theses.refresh(self)
         if theses.has_council(self):
             raise Refused("Khóa luận đã có hội đồng chấm nên không quét lại được.")
+        if self.is_outdated():
+            raise Refused("SV đã chuyển sang đợt báo cáo 2 nên không quét bản của đợt 1 nữa.")
         if seen_at not in (None, self.submitted_at):
             raise Refused("SV vừa nộp lại khóa luận. Hãy tải bản mới rồi quét lại.")
         if file is None:
@@ -134,7 +139,7 @@ class Thesis(Base):
         return (
             user.id == self.enrollment.student_id
             or user.has_role(RoleName.ADMIN)
-            or user.id in [item.lecturer_id for item in self.enrollment.supervisors]
+            or user.id in self.enrollment.supervisor_ids()
             or (heads and user.department_id == topic.department_id)
             or theses.has_member(self, user)
         )
@@ -148,7 +153,7 @@ class Thesis(Base):
         return files
 
     def keep(self, upload: UploadFile, kind: str) -> str:
-        return storage.save(upload, [kind], self.enrollment.period.max_file_mb or 20)
+        return storage.save(upload, [kind], self.enrollment.period.file_limit)
 
 
 class ScanResult(Base):

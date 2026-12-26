@@ -64,6 +64,11 @@ class Topic(Base):
         self.fill(title, description)
         topics.update(self)
 
+    def rename(self, topics: TopicDB, title: str, description: str) -> None:
+        topics.lock(self)
+        self.fill(title, description)
+        topics.update(self)
+
     def withdraw(self, topics: TopicDB) -> None:
         self.period.check_open()
         topics.lock(self)

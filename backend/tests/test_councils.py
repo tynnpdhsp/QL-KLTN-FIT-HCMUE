@@ -84,7 +84,7 @@ def receivers(session):
 def test_councils_of_the_period(admin):
     first, second, third, fourth = admin.get(COUNCILS).json()
     assert [(item["met"], item["outlines"]) for item in (first, second, third, fourth)] == [
-        (True, 7),
+        (True, 10),
         (True, 3),
         (True, 2),
         (False, 1),
@@ -253,7 +253,7 @@ def test_councils_of_an_ended_period_are_fixed(admin, session, at):
 
 def test_every_sent_outline_is_listed(admin, session):
     rows = {row["code"][-2:]: row for row in admin.get("/api/outlines").json()}
-    assert sorted(rows) == ["09", *map(str, range(10, 19)), *map(str, range(23, 28))]
+    assert sorted(rows) == ["09", *map(str, range(10, 19)), *map(str, range(23, 31))]
     stages = {
         code: rows[code]["stage"] for code in ("09", "10", "12", "23", "24", "25", "26", "27")
     }

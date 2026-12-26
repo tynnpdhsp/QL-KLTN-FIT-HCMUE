@@ -339,6 +339,14 @@ CREATE TABLE completed_tasks (
     PRIMARY KEY (report_id, task_id)
 );
 
+CREATE TABLE report_files (
+    id integer GENERATED ALWAYS AS IDENTITY,
+    name varchar(255) NOT NULL,
+    file varchar(500) NOT NULL,
+    report_id integer NOT NULL,
+    PRIMARY KEY (id)
+);
+
 CREATE TABLE councils (
     id integer GENERATED ALWAYS AS IDENTITY,
     meets_at timestamp,
@@ -594,6 +602,7 @@ ALTER TABLE planned_tasks ADD FOREIGN KEY (outline_id) REFERENCES outlines (id);
 ALTER TABLE progress_reports ADD FOREIGN KEY (enrollment_id) REFERENCES enrollments (id);
 ALTER TABLE completed_tasks ADD FOREIGN KEY (report_id) REFERENCES progress_reports (id);
 ALTER TABLE completed_tasks ADD FOREIGN KEY (task_id) REFERENCES planned_tasks (id);
+ALTER TABLE report_files ADD FOREIGN KEY (report_id) REFERENCES progress_reports (id);
 ALTER TABLE councils ADD FOREIGN KEY (period_id) REFERENCES periods (id);
 ALTER TABLE outline_councils ADD FOREIGN KEY (id) REFERENCES councils (id);
 ALTER TABLE grading_councils ADD FOREIGN KEY (id) REFERENCES councils (id);

@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.business.council import CouncilMember, GradingCouncil
@@ -11,6 +11,7 @@ from app.business.status import NOT_SCANNED
 from app.business.thesis import ScanResult, Thesis
 from app.business.user import User
 from app.data.log import ActivityLogDB, EmailDB
+from app.data.period import EnrollmentDB
 
 
 class ThesisDB:
@@ -43,8 +44,12 @@ class ThesisDB:
         enrollment = selectinload(Thesis.enrollment)
         query = (
             select(Thesis)
+            .join(Thesis.enrollment)
             .outerjoin(Thesis.scan)
-            .where(Thesis.round_id == round_.id)
+            .where(
+                Thesis.round_id == round_.id,
+                or_(ScanResult.id.is_not(None), Enrollment.round_id == round_.id),
+            )
             .options(
                 enrollment.selectinload(Enrollment.student),
                 enrollment.selectinload(Enrollment.registration).selectinload(Registration.topic),
@@ -70,8 +75,7 @@ class ThesisDB:
         self.session.flush()
 
     def lock(self, enrollment: Enrollment) -> None:
-        query = select(Enrollment.id).where(Enrollment.id == enrollment.id).with_for_update()
-        self.session.execute(query)
+        EnrollmentDB(self.session).lock(enrollment)
 
     def refresh(self, thesis: Thesis) -> None:
         self.session.refresh(thesis)

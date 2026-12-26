@@ -7,13 +7,16 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.business.ballot import Ballot, BallotMinutes
+from app.business.change import TopicChange
 from app.business.clock import now
 from app.business.council import Council, CouncilMember, GradingCouncil, OutlineCouncil
+from app.business.extension import ExtensionRequest
 from app.business.form import Approval, ApprovalForm, Form, Signature
 from app.business.outline import Outline, OutlineMinutes, PlannedTask
 from app.business.period import Deadline, Enrollment, Period, Round
 from app.business.registration import Registration
 from app.business.remuneration import Regulation, RegulationQuota
+from app.business.report import ProgressReport, ReportFile, percent_of, plan_of
 from app.business.review import OutlineReview
 from app.business.status import (
     ApprovalResult,
@@ -38,7 +41,7 @@ from app.data.user import DepartmentDB, MajorDB, UserDB
 from app.infrastructure import storage
 from app.infrastructure.security import hash_password
 from app.setup import add_catalogs
-from sample import people, topics
+from sample import people, progress, topics
 
 FILES = Path(__file__).parent / "files"
 SCHEDULE = (
@@ -66,8 +69,9 @@ DAYS_AGO = {
     **{3: 2, 4: 3, 5: 4, 6: 5, 7: 4, 8: 9, 9: 8, 10: 20, 11: 19},
     **{21: 4, 22: 2, 23: 8, 24: 12},
 }
-ENROLLED = (*range(1, 19), *range(21, 28))
-ROUNDS = {**dict.fromkeys((*range(12, 18), 25), 1), 18: 2}
+EXTENSION_MONTHS = 3
+ENROLLED = (*range(1, 19), *range(21, 31))
+ROUNDS = {**dict.fromkeys((*range(12, 18), 25, 28, 29, 30), 1), 18: 2}
 INVITED = {17: "gv05", 21: "gv07"}
 STOPS = {
     4: Level.MAIN_SUPERVISOR,
@@ -106,6 +110,7 @@ COMMENTS = {
     Level.COUNCIL_CHAIR: "Đồng ý với nội dung biên bản.",
     Level.BALLOT_HEAD: "Đồng ý với kết quả kiểm phiếu.",
 }
+GUIDING = (Level.MAIN_SUPERVISOR, Level.SECOND_SUPERVISOR)
 
 
 class Loader:
@@ -216,7 +221,14 @@ class Loader:
         return user
 
     def period(self, year: str, dates: list[date], ended_on: date | None) -> Period:
-        period = Period(year=year, remind_days=3, max_file_mb=20, ended_on=ended_on)
+        period = Period(
+            year=year,
+            remind_days=3,
+            max_file_mb=20,
+            extension_months=EXTENSION_MONTHS,
+            extension_until=dates[6],
+            ended_on=ended_on,
+        )
         period.rounds = [Round(number=1), Round(number=2)]
         self.add(period)
         for (name, number, required), day in zip(SCHEDULE, dates, strict=True):
@@ -275,21 +287,18 @@ class Loader:
                 form.status = waiting(level)
                 break
             person = form.approvers(level, users)[0]
-            at = self.sign(form, person)
+            at, guides = self.sign(form, person), isinstance(form, Registration)
             self.add(
                 Approval(
                     level=number,
                     result=ApprovalResult.AGREED,
-                    comment=COMMENTS[level],
+                    comment=COMMENTS[level] if guides or level not in GUIDING else "Đồng ý.",
                     at=at,
                     form=form,
                     person=person,
                 )
             )
-            if isinstance(form, Registration) and level in (
-                Level.MAIN_SUPERVISOR,
-                Level.SECOND_SUPERVISOR,
-            ):
+            if guides and level in GUIDING:
                 role = SupervisorRole(level)
                 self.add(Supervisor(role=role, enrollment=form.enrollment, lecturer=person))
         else:
@@ -333,6 +342,40 @@ class Loader:
         )
         self.sign(form, enrollment.student)
         return form
+
+    def change(self, enrollment: Enrollment, title: str) -> TopicChange:
+        form = TopicChange.blank(enrollment)
+        form.created_on = self.tick().date()
+        form.write(title, topics.describe(title))
+        self.add(form)
+        self.sign(form, enrollment.student)
+        return form
+
+    def extension(self, enrollment: Enrollment, reason: str) -> ExtensionRequest:
+        form = ExtensionRequest.blank(enrollment)
+        form.created_on = self.tick().date()
+        form.write(reason)
+        self.add(form)
+        self.sign(form, enrollment.student)
+        return form
+
+    def report(
+        self, enrollment: Enrollment, outline: Outline | None, sent: progress.Report
+    ) -> None:
+        plan = plan_of(outline)
+        self.add(
+            ProgressReport(
+                sent_on=self.days_ago(sent.days_ago),
+                work_done=sent.work,
+                problems=sent.problems or None,
+                percent=percent_of(sent.done, len(plan)),
+                comment={str(self.users[name].id): text for name, text in sent.comments.items()}
+                or None,
+                enrollment=enrollment,
+                tasks=plan[: sent.done],
+                files=[ReportFile(name=name, file=self.file(copy)) for name, copy in sent.files],
+            )
+        )
 
     def council[C: Council](self, council: C, *members: tuple[str, Duty, BallotDuty | None]) -> C:
         self.add(council)
@@ -466,6 +509,8 @@ class Loader:
             self.agree(self.register(enrollment, topic, "gv05" if index in (7, 10) else None))
             if index == 10:
                 next(item for item in enrollment.supervisors if item.role == "GVHD phụ").paid = True
+            if index > 8:
+                self.agree(self.extension(enrollment, progress.OLD_REASON))
             if index in councils:
                 thesis = self.thesis(enrollment, 8 + index)
                 at = self.meet(self.clock.date() + timedelta(days=1))
@@ -494,7 +539,7 @@ class Loader:
         )
         councils = {
             **dict.fromkeys((10, 11), third),
-            **dict.fromkeys(range(12, 19), first),
+            **dict.fromkeys((*range(12, 19), 28, 29, 30), first),
             24: fourth,
             **dict.fromkeys((25, 26, 27), second),
         }
@@ -515,21 +560,42 @@ class Loader:
         topic = self.topic(enrollment.period, lecturer, title, topics.describe(title))
         form = self.register(enrollment, topic, INVITED.get(index))
         if index == 7:
-            self.reject(form)
+            self.reject(form, "Bảng điểm chưa có học kỳ gần nhất. Em bổ sung rồi gửi lại.")
             return
         self.agree(form, STOPS.get(index))
-        if index in STOPS or index < 9:
+        outline = None
+        if index not in STOPS and index > 8:
+            outline = self.outline(enrollment, council)
+            self.agree(outline, Level.MAIN_SUPERVISOR if index == 9 else None)
+        if council is not None:
+            self.hear(index, outline)
+        for sent in progress.REPORTS.get(index, ()):
+            self.report(enrollment, outline, sent)
+        self.load_changes(index, enrollment)
+        self.load_defence(index, enrollment)
+
+    def load_changes(self, index: int, enrollment: Enrollment) -> None:
+        if index in progress.CHANGES:
+            self.meet(self.days_ago(6 if index == 30 else 1))
+            form = self.change(enrollment, progress.CHANGES[index])
+            self.agree(form, Level.MAIN_SUPERVISOR if index == 28 else None)
+            if index == 30:
+                topic = form.topic
+                topic.title, topic.description = form.new_title, form.new_description
+        if index in progress.REASONS:
+            self.meet(self.days_ago({18: 16, 29: 2, 30: 3}[index]))
+            request = self.extension(enrollment, progress.REASONS[index])
+            if index == 30:
+                self.reject(request, progress.REFUSAL)
+            else:
+                self.agree(request, Level.MAIN_SUPERVISOR if index == 29 else None)
+
+    def load_defence(self, index: int, enrollment: Enrollment) -> None:
+        if index not in (13, 14, 15, 16, 17, 29):
             return
-        outline = self.outline(enrollment, council)
-        self.agree(outline, Level.MAIN_SUPERVISOR if index == 9 else None)
-        if council is None:
-            return
-        self.hear(index, outline)
-        if index not in (13, 14, 15, 16, 17):
-            return
-        self.meet(self.days_ago(28 - index))
-        thesis = self.thesis(enrollment, {14: 35, 15: 12, 16: 9, 17: 6}.get(index))
-        if index < 15:
+        self.meet(self.days_ago({29: 10}.get(index, 28 - index)))
+        thesis = self.thesis(enrollment, {14: 35, 15: 12, 16: 9, 17: 6, 29: 41}.get(index))
+        if index not in (15, 16, 17):
             return
         accounts, head = {
             15: (("bm01", "gv05", "gv06"), "gv06"),
@@ -563,14 +629,14 @@ class Loader:
             again.created_on = self.days_ago(2)
             self.add(again)
 
-    def reject(self, form: Registration) -> None:
-        person = form.topic.lecturer
+    def reject(self, form: ApprovalForm, comment: str) -> None:
+        [person] = form.approvers(form.levels()[0], UserDB(self.session))
         at = self.sign(form, person)
         self.add(
             Approval(
                 level=1,
                 result=ApprovalResult.REJECTED,
-                comment="Bảng điểm chưa có học kỳ gần nhất. Em bổ sung rồi gửi lại.",
+                comment=comment,
                 at=at,
                 form=form,
                 person=person,

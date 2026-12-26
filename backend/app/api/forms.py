@@ -13,8 +13,10 @@ from sqlalchemy import inspect
 from app.api.deps import SessionDep, StudentDep, UserDep, require
 from app.api.schemas import LecturerOut
 from app.business.ballot import BallotMinutes
+from app.business.change import TopicChange
 from app.business.council import CouncilMember
 from app.business.errors import Forbidden, Missing, Refused
+from app.business.extension import ExtensionRequest
 from app.business.form import ApprovalForm, Form, Opinion
 from app.business.hearing import Hearing
 from app.business.outline import Outline, OutlineMinutes
@@ -85,6 +87,9 @@ class StudentOut(BaseModel):
     address: str | None
     phone: str | None
     email: str
+    course: str | None = None
+    class_name: str | None = None
+    program: str | None = None
 
 
 class TopicOut(BaseModel):
@@ -294,7 +299,7 @@ def show_outline(form: Outline, user: User, forms: FormDB) -> dict[str, object]:
         "tasks": [{"week": item.week, "task": item.task, "note": item.note} for item in form.tasks],
         "docx": form.docx is not None,
         "pdf": form.pdf is not None,
-        "max_file_mb": form.enrollment.period.max_file_mb or 20,
+        "max_file_mb": form.enrollment.period.file_limit,
         "deadline": show_deadline(form.deadline(forms)),
         "hearing": hearing.number,
         "meets_at": hearing.meeting.at,
@@ -341,6 +346,16 @@ def show_review(form: OutlineReview, user: User, facts: Mapping[str, object]) ->
     }
 
 
+def show_extension(form: ExtensionRequest, user: User, forms: FormDB) -> dict[str, object]:
+    months, until = form.term_for(user)
+    return {
+        "reason": form.reason,
+        "months": months,
+        "until": until,
+        "deadline": show_deadline(form.deadline(forms)),
+    }
+
+
 def show_words(score: Decimal | None) -> str | None:
     return None if score is None else spell_score(score)
 
@@ -383,6 +398,10 @@ def show_content(
             "deadline": show_deadline(form.deadline(forms)),
             "guiding": show_guiding(form, user, forms),
         }
+    if isinstance(form, TopicChange):
+        return {"new_title": form.new_title, "new_description": form.new_description}
+    if isinstance(form, ExtensionRequest):
+        return show_extension(form, user, forms)
     if isinstance(form, Outline):
         return show_outline(form, user, forms)
     if isinstance(form, OutlineMinutes):
