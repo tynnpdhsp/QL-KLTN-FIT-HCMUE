@@ -275,6 +275,7 @@ export function MyTopics() {
           <LoadError message={topics.error} onRetry={topics.reload} />
         ) : (
           <Table
+            key={filter}
             columns={COLUMNS}
             rows={pick(rows, filter)}
             loading={topics.loading}

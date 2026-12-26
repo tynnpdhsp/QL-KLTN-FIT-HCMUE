@@ -146,6 +146,7 @@ export function TopicReviews() {
           <LoadError message={topics.error} onRetry={topics.reload} />
         ) : (
           <Table
+            key={filter}
             columns={COLUMNS}
             rows={pick(filter)}
             loading={topics.loading}

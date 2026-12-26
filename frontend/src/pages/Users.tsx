@@ -21,8 +21,6 @@ import type { RoleName } from "../model/user";
 import { get, put } from "../services/api";
 import { matches } from "../utils/search";
 
-const PAGE_SIZE = 50;
-
 const COLUMNS: Column<Account>[] = [
   {
     title: "Họ và tên",
@@ -151,7 +149,6 @@ export function Users() {
   const users = useLoad(() => get<Account[]>("users"), []);
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<RoleName | null>(null);
-  const [shown, setShown] = useState(PAGE_SIZE);
   const [opened, setOpened] = useState<Account>();
   const [form, setForm] = useState<{ account?: Account }>();
   const [uploading, setUploading] = useState(false);
@@ -186,14 +183,14 @@ export function Users() {
         {users.error ? (
           <LoadError message={users.error} onRetry={users.reload} />
         ) : (
-          <>
-            <Table columns={COLUMNS} rows={rows.slice(0, shown)} loading={users.loading} empty="Không tìm thấy tài khoản phù hợp" onOpen={setOpened} />
-            {rows.length > shown && (
-              <div className="mt-5 text-center">
-                <Button onClick={() => setShown(shown + PAGE_SIZE)}>Xem thêm {Math.min(PAGE_SIZE, rows.length - shown)} tài khoản</Button>
-              </div>
-            )}
-          </>
+          <Table
+            key={`${role} ${query}`}
+            columns={COLUMNS}
+            rows={rows}
+            loading={users.loading}
+            empty="Không tìm thấy tài khoản phù hợp"
+            onOpen={setOpened}
+          />
         )}
       </Panel>
       {opened && (

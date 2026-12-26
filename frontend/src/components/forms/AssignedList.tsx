@@ -1,5 +1,5 @@
-import { useNavigate } from "react-router";
 import { useMe } from "../../app/session";
+import { useListView } from "../../hooks/useListView";
 import { useLoad } from "../../hooks/useLoad";
 import type { AssignedForm } from "../../model/form";
 import { get } from "../../services/api";
@@ -38,7 +38,7 @@ interface Props {
 
 export function AssignedList({ title, time, source, page, empty }: Props) {
   const me = useMe();
-  const navigate = useNavigate();
+  const { view, show, open } = useListView(page, { page: 1 });
   const rows = useLoad(() => get<AssignedForm[]>(source), [source]);
 
   return (
@@ -48,7 +48,15 @@ export function AssignedList({ title, time, source, page, empty }: Props) {
         {rows.error ? (
           <LoadError message={rows.error} onRetry={rows.reload} />
         ) : (
-          <Table columns={columns(time)} rows={rows.data ?? []} loading={rows.loading} empty={empty} onOpen={(row) => void navigate(`${page}/${row.id}`)} />
+          <Table
+            columns={columns(time)}
+            rows={rows.data ?? []}
+            loading={rows.loading}
+            empty={empty}
+            page={view.page}
+            onPage={(next) => show({ page: next })}
+            onOpen={(row) => open(row.id)}
+          />
         )}
       </Panel>
     </>

@@ -1,10 +1,10 @@
-import { useNavigate } from "react-router";
 import { useMe } from "../app/session";
 import { LoadError } from "../components/LoadError";
 import { PageHead } from "../components/PageHead";
 import { Panel } from "../components/Panel";
 import { Cell, type Column, Table } from "../components/Table";
 import { StatusTag } from "../components/Tag";
+import { useListView } from "../hooks/useListView";
 import { useLoad } from "../hooks/useLoad";
 import type { ReviewRow } from "../model/outline";
 import { get } from "../services/api";
@@ -31,7 +31,7 @@ const COLUMNS: Column<ReviewRow>[] = [
 
 export function OutlineReviews() {
   const me = useMe();
-  const navigate = useNavigate();
+  const { view, show, open } = useListView("/outline-reviews", { page: 1 });
   const rows = useLoad(() => get<ReviewRow[]>("outlines/reviews"), []);
   return (
     <>
@@ -45,7 +45,9 @@ export function OutlineReviews() {
             rows={rows.data ?? []}
             loading={rows.loading}
             empty="Chưa có đề cương nào được gán cho hội đồng của bạn"
-            onOpen={(row) => void navigate(`/outline-reviews/${row.id}`)}
+            page={view.page}
+            onPage={(page) => show({ page })}
+            onOpen={(row) => open(row.id)}
           />
         )}
       </Panel>

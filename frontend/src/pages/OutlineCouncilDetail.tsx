@@ -2,6 +2,7 @@ import { CalendarClock, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { useParams } from "react-router";
 import { useMe } from "../app/session";
+import { BackButton } from "../components/BackButton";
 import { Button } from "../components/Button";
 import { AssignOutlines } from "../components/councils/AssignOutlines";
 import { CouncilForm } from "../components/councils/CouncilForm";
@@ -46,7 +47,7 @@ export function OutlineCouncilDetail() {
   return (
     <>
       <PageHead title={`Hội đồng ${number}`} note={`Hội đồng thông qua đề cương, năm học ${me.period?.year}`}>
-        <Button to="/outline-councils">Danh sách hội đồng</Button>
+        <BackButton to="/outline-councils">Danh sách hội đồng</BackButton>
       </PageHead>
       {met && unscheduled > 0 && (
         <div className="mb-5">

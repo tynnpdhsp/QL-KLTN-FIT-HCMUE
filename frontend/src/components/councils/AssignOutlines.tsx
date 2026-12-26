@@ -87,6 +87,8 @@ export function AssignOutlines({ council, onClose, onDone }: Props) {
             </div>
           )}
           <Table
+            key={query}
+            size={10}
             columns={columns}
             rows={rows}
             loading={outlines.loading}

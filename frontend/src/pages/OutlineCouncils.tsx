@@ -13,6 +13,7 @@ import { SearchBox } from "../components/SearchBox";
 import { Cell, type Column, Table } from "../components/Table";
 import { Tabs } from "../components/Tabs";
 import { StatusTag } from "../components/Tag";
+import { useListView } from "../hooks/useListView";
 import { type Loaded, useLoad } from "../hooks/useLoad";
 import { byUrgency, type Council, councilStatus, type OutlineRow } from "../model/council";
 import { get } from "../services/api";
@@ -68,6 +69,7 @@ function Outlines({ outlines, councils }: { outlines: Loaded<OutlineRow[]>; coun
       flush
     >
       <Table
+        key={`${stage} ${query}`}
         columns={OUTLINES}
         rows={rows}
         loading={outlines.loading}
@@ -94,7 +96,7 @@ export function OutlineCouncils() {
   const navigate = useNavigate();
   const councils = useLoad(() => get<Council[]>("outline-councils"), []);
   const outlines = useLoad(() => get<OutlineRow[]>("outlines"), []);
-  const [tab, setTab] = useState<"councils" | "outlines">("councils");
+  const { view, show, open } = useListView("/outline-councils", { tab: "councils" as "councils" | "outlines", page: 1 });
   const [creating, setCreating] = useState(false);
   const error = councils.error ?? outlines.error;
 
@@ -124,17 +126,19 @@ export function OutlineCouncils() {
                 { value: "councils", label: "Hội đồng", count: councils.data?.length },
                 { value: "outlines", label: "Đề cương đã nộp", count: outlines.data?.length },
               ]}
-              value={tab}
-              onChange={setTab}
+              value={view.tab}
+              onChange={(tab) => show({ tab })}
             />
           </div>
-          {tab === "councils" ? (
+          {view.tab === "councils" ? (
             <Table
               columns={COUNCILS}
               rows={councils.data ?? []}
               loading={councils.loading}
               empty="Đợt này chưa có hội đồng thông qua đề cương nào"
-              onOpen={(row) => void navigate(`/outline-councils/${row.id}`)}
+              page={view.page}
+              onPage={(page) => show({ page })}
+              onOpen={(row) => open(row.id)}
             />
           ) : (
             <Outlines outlines={outlines} councils={councils} />

@@ -9,8 +9,6 @@ import { Modal } from "../Modal";
 import { SearchBox } from "../SearchBox";
 import { Cell, type Column, Table } from "../Table";
 
-const SHOWN = 20;
-
 const COLUMNS: Column<Lecturer>[] = [
   { title: "GV", render: (row) => <Cell title={row.name} note={rankOf(row)} /> },
   {
@@ -44,10 +42,9 @@ export function InviteDialog({ onChoose, onClose }: Props) {
         {lecturers.error ? (
           <LoadError message={lecturers.error} onRetry={lecturers.reload} />
         ) : (
-          <Table columns={COLUMNS} rows={found.slice(0, SHOWN)} loading={lecturers.loading} empty="Không tìm thấy GV phù hợp" onOpen={onChoose} />
+          <Table key={query} size={10} columns={COLUMNS} rows={found} loading={lecturers.loading} empty="Không tìm thấy GV phù hợp" onOpen={onChoose} />
         )}
       </div>
-      {found.length > SHOWN && <p className="mt-3 text-soft">Còn {found.length - SHOWN} GV khác. Hãy gõ tên để tìm.</p>}
     </Modal>
   );
 }

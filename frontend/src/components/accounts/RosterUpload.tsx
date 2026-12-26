@@ -36,7 +36,7 @@ function ReportView({ report, done }: { report: Report; done: string }) {
       {report.failed.length > 0 && (
         <section>
           <h3 className="mb-2 font-semibold">{report.failed.length} dòng không thêm được</h3>
-          <Table columns={COLUMNS} rows={report.failed} rowKey={(row) => row.row} empty="" />
+          <Table size={10} columns={COLUMNS} rows={report.failed} rowKey={(row) => row.row} empty="" />
         </section>
       )}
     </div>

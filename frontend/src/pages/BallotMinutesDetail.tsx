@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { Button } from "../components/Button";
+import { BackButton } from "../components/BackButton";
 import { Field } from "../components/Field";
 import { Defence, TallyStrip } from "../components/forms/Defence";
 import { FormAside } from "../components/forms/FormAside";
@@ -156,7 +156,7 @@ export function BallotMinutesDetail() {
   return (
     <>
       <PageHead title="Biên bản kiểm phiếu" note={`${form.code}, SV ${form.student.name}`}>
-        <Button to="/ballots">Danh sách khóa luận</Button>
+        <BackButton to="/ballots">Danh sách khóa luận</BackButton>
       </PageHead>
       <div className="mb-5 space-y-3 empty:hidden">
         <FormNotices form={form} done="Biên bản đã được Trưởng ban kiểm phiếu đồng ý." />

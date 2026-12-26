@@ -178,6 +178,7 @@ export function Scans() {
           <LoadError message={error} onRetry={reload} />
         ) : (
           <Table
+            key={`${round?.id} ${filter}`}
             columns={COLUMNS}
             rows={pick(filter)}
             loading={rounds.loading || theses.loading}

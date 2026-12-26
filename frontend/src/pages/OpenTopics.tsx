@@ -135,6 +135,7 @@ export function OpenTopics() {
           <LoadError message={open.error} onRetry={open.reload} />
         ) : (
           <Table
+            key={`${filter} ${query}`}
             plain
             columns={COLUMNS}
             rows={pick(found, filter)}

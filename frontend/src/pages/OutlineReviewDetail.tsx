@@ -1,6 +1,7 @@
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useParams } from "react-router";
+import { BackButton } from "../components/BackButton";
 import { Button } from "../components/Button";
 import { Choices } from "../components/Choices";
 import { FactStrip } from "../components/FactStrip";
@@ -122,7 +123,7 @@ export function OutlineReviewDetail() {
   return (
     <>
       <PageHead title="Phiếu nhận xét đề cương" note={`${form.code}, SV ${form.student.name}${hearing > 1 ? `, lần xét ${hearing}` : ""}`}>
-        <Button to="/outline-reviews">Danh sách đề cương</Button>
+        <BackButton to="/outline-reviews">Danh sách đề cương</BackButton>
         {open && signed && !editing && (
           <Button kind="primary" icon={<Pencil />} onClick={() => setEditing(true)}>
             Sửa phiếu

@@ -17,7 +17,6 @@ import { Cell, type Column, Table } from "../Table";
 import { StatusTag } from "../Tag";
 
 const NOT_REGISTERED = "Chưa đăng ký";
-const CANDIDATES = 20;
 
 const COLUMNS: Column<EnrolledStudent>[] = [
   { title: "SV", render: (row) => <Cell title={row.name} note={row.code} /> },
@@ -147,9 +146,8 @@ function AddStudents({ period, enrolled, onClose, onDone }: AddProps) {
         {users.error ? (
           <LoadError message={users.error} onRetry={users.reload} />
         ) : (
-          <Table columns={columns} rows={found.slice(0, CANDIDATES)} loading={users.loading} empty="Không còn tài khoản SV nào phù hợp ngoài đợt" />
+          <Table key={query} size={10} columns={columns} rows={found} loading={users.loading} empty="Không còn tài khoản SV nào phù hợp ngoài đợt" />
         )}
-        {found.length > CANDIDATES && <p className="mt-3 text-soft">Còn {found.length - CANDIDATES} SV khác. Hãy gõ tên hoặc mã số để tìm.</p>}
       </div>
     </Modal>
   );
@@ -191,6 +189,7 @@ export function EnrolledStudents({ period, students = [], loading, onDone }: Pro
         flush
       >
         <Table
+          key={query}
           columns={COLUMNS}
           rows={rows}
           loading={loading}

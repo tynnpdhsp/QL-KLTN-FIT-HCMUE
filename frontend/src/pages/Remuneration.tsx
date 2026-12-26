@@ -68,12 +68,13 @@ export function Remuneration() {
           <LoadError message={error} onRetry={reload} />
         ) : (
           <Table
+            key={round?.id}
             columns={adjusted ? [...COLUMNS, NOTE] : COLUMNS}
             rows={rows}
             rowKey={(row) => row.lecturer.id}
             loading={rounds.loading || table.loading}
             empty="Đợt báo cáo này chưa có số liệu thù lao"
-            footer={total && ["Tổng", ...NUMBERS.map(({ key }) => digits(total[key])), ...(adjusted ? [""] : [])]}
+            footer={total && [`Tổng của ${rows.length} GV`, ...NUMBERS.map(({ key }) => digits(total[key])), ...(adjusted ? [""] : [])]}
           />
         )}
       </Panel>

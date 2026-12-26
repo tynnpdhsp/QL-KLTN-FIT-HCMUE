@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { Button } from "../components/Button";
+import { BackButton } from "../components/BackButton";
 import { Choices } from "../components/Choices";
 import { Field } from "../components/Field";
 import { FormAside } from "../components/forms/FormAside";
@@ -114,7 +114,7 @@ export function OutlineMinutesDetail() {
         title="Biên bản thông qua đề cương"
         note={`${form.code}, SV ${form.student.name}${form.content.hearing > 1 ? `, lần xét ${form.content.hearing}` : ""}`}
       >
-        <Button to="/outline-minutes">Danh sách đề cương</Button>
+        <BackButton to="/outline-minutes">Danh sách đề cương</BackButton>
       </PageHead>
       <div className="mb-5 space-y-3 empty:hidden">
         <FormNotices form={form} done="Biên bản đã được Chủ tịch hội đồng đồng ý." />
