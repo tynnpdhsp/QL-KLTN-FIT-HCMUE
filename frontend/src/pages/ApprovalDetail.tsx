@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useMe } from "../app/session";
-import { Button } from "../components/Button";
+import { BackButton } from "../components/BackButton";
 import { FormAside } from "../components/forms/FormAside";
 import { OpinionForm } from "../components/forms/OpinionForm";
 import { PageHead } from "../components/PageHead";
@@ -26,7 +26,7 @@ function Approval({ form }: { form: FormDetail }) {
   return (
     <>
       <PageHead title={form.title} note={`${form.code}, gửi lúc ${dateTime(form.submitted_at)}`}>
-        <Button to="/approvals">Danh sách mẫu</Button>
+        <BackButton to="/approvals">Danh sách mẫu</BackButton>
       </PageHead>
       <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
         <FormPaper form={form} draft={form.can_approve ? draftOf(opinion, me.name) : undefined} />
@@ -46,7 +46,7 @@ export function ApprovalDetail() {
   const { id } = useParams();
   const { data: form, error, reload } = useLoad(() => get<FormDetail>(`forms/${id}`), [id]);
   if (error || !form) {
-    return <PageState title="Mẫu chờ xác nhận" error={error} onRetry={reload} />;
+    return <PageState title="Xác nhận mẫu" error={error} onRetry={reload} />;
   }
   return <Approval key={form.id} form={form} />;
 }

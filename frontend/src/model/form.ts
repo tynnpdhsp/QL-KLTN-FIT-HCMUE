@@ -51,9 +51,23 @@ export interface WaitingForm {
   id: number;
   name: string;
   student: string;
+  code: string;
   topic: string;
   submitted_at: string | null;
   level: string;
+}
+
+export interface AnsweredForm {
+  id: number;
+  name: string;
+  student: string;
+  code: string;
+  topic: string;
+  result: string;
+  person_id: number;
+  person: string;
+  answered_at: string;
+  status: string;
 }
 
 export interface SentForm {

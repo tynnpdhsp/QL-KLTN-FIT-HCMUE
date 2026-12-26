@@ -86,7 +86,7 @@ export const PAGES: Page[] = [
   },
   {
     path: "/approvals",
-    label: "Mẫu chờ xác nhận",
+    label: "Xác nhận mẫu",
     icon: ClipboardCheck,
     group: "Duyệt và xác nhận",
     visible: has("GV", "Bộ môn", "BCN Khoa"),
