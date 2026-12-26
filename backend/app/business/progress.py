@@ -24,6 +24,12 @@ class StepName(StrEnum):
 
 
 FINISHED = "Đã bảo vệ"
+DOING = {
+    StepName.REGISTRATION: "Đang đăng ký đề tài",
+    StepName.OUTLINE: "Đang làm đề cương",
+    StepName.THESIS: "Đang làm khóa luận",
+    StepName.DEFENCE: "Chờ bảo vệ",
+}
 PAGES = {
     StepName.REGISTRATION: "/registration",
     StepName.OUTLINE: "/outline",
@@ -209,5 +215,5 @@ class Progress:
 
 
 def count_steps(progresses: Iterable[Progress]) -> dict[str, int]:
-    counts = Counter(item.current or FINISHED for item in progresses)
-    return {str(name): counts[name] for name in (*StepName, FINISHED)}
+    counts = Counter(DOING[item.current] if item.current else FINISHED for item in progresses)
+    return {name: counts[name] for name in (*DOING.values(), FINISHED)}

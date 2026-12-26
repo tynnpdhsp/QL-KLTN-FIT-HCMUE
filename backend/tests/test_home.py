@@ -75,11 +75,11 @@ def bars(client, title):
 
 
 def test_charts_count_every_student_once(client_as):
-    assert bars(client_as("bcnkhoa"), "Số SV theo bước") == {
-        "Đăng ký đề tài": 9,
-        "Đề cương": 8,
-        "Khóa luận": 5,
-        "Bảo vệ": 2,
+    assert bars(client_as("bcnkhoa"), "Tiến độ của SV trong đợt") == {
+        "Đang đăng ký đề tài": 9,
+        "Đang làm đề cương": 8,
+        "Đang làm khóa luận": 5,
+        "Chờ bảo vệ": 2,
         "Đã bảo vệ": 1,
     }
     assert bars(client_as("quantri"), "Số SV theo bộ môn phụ trách đề tài") == {
@@ -88,7 +88,7 @@ def test_charts_count_every_student_once(client_as):
         "Phương pháp Giảng dạy Tin học": 3,
         "Công nghệ Giáo dục": 2,
     }
-    department = bars(client_as("bm01"), "Số SV theo bước, đề tài của bộ môn")
+    department = bars(client_as("bm01"), "Tiến độ của SV làm đề tài của bộ môn")
     assert sum(department.values()) == 8
     assert client_as("gv01").get("/api/home").json()["charts"] == []
 

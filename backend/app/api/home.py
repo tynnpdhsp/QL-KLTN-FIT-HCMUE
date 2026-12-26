@@ -151,10 +151,10 @@ def charts_of(user: User, period: Period, session: Session) -> list[Chart]:
     counts = HomeDB(session)
     if user.has_role(*STAFF):
         progresses = counts.read_progress(counts.read_enrollments(period))
-        return [step_chart("Số SV theo bước", progresses), department_chart(progresses)]
+        return [step_chart("Tiến độ của SV trong đợt", progresses), department_chart(progresses)]
     if user.has_role(RoleName.DEPARTMENT) and isinstance(user, Lecturer) and user.department:
         enrollments = counts.read_enrollments(period, department=user.department)
-        title = "Số SV theo bước, đề tài của bộ môn"
+        title = "Tiến độ của SV làm đề tài của bộ môn"
         return [step_chart(title, counts.read_progress(enrollments))]
     return []
 

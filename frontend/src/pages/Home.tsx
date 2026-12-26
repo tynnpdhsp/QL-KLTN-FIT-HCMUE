@@ -187,7 +187,7 @@ export function Home() {
       )}
       {overview && (
         <Lifted>
-          <Figures label={overview.title} items={overview.bars.map((bar) => ({ label: bar.label, value: `${bar.value} ${overview.unit}` }))} />
+          <Figures titled label={overview.title} items={overview.bars.map((bar) => ({ label: bar.label, value: `${bar.value} ${overview.unit}` }))} />
         </Lifted>
       )}
       {!staff && home.cards.length > 0 && (
