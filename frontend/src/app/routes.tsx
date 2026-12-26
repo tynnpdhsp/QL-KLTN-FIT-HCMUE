@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   SquareCheckBig,
   Tags,
+  TrendingUp,
   UserRound,
   Users as UsersIcon,
   UsersRound,
@@ -32,6 +33,7 @@ import { Catalogs } from "../pages/Catalogs";
 import { Home } from "../pages/Home";
 import { Meetings } from "../pages/Meetings";
 import { MyForms } from "../pages/MyForms";
+import { MyProgress } from "../pages/MyProgress";
 import { MyThesis } from "../pages/MyThesis";
 import { MyTopics } from "../pages/MyTopics";
 import { OpenTopics } from "../pages/OpenTopics";
@@ -45,6 +47,8 @@ import { OutlineReviews } from "../pages/OutlineReviews";
 import { PeriodDetail } from "../pages/PeriodDetail";
 import { Periods } from "../pages/Periods";
 import { Profile } from "../pages/Profile";
+import { Progress } from "../pages/Progress";
+import { ProgressDetail } from "../pages/ProgressDetail";
 import { Registration } from "../pages/Registration";
 import { Regulations } from "../pages/Regulations";
 import { Remuneration } from "../pages/Remuneration";
@@ -56,7 +60,7 @@ export interface Page {
   path: string;
   label: string;
   icon: LucideIcon;
-  group: "Cá nhân" | "Duyệt và xác nhận" | "Hội đồng" | "Quản lý" | "Thiết lập";
+  group: "Cá nhân" | "Đề tài" | "Khóa luận" | "Duyệt và xác nhận" | "Theo dõi" | "Hội đồng" | "Quản lý" | "Thiết lập";
   visible: (me: Me) => boolean;
   element: ReactNode;
   detail?: ReactNode;
@@ -70,10 +74,11 @@ const has =
 
 export const PAGES: Page[] = [
   { path: "/", label: "Trang chủ", icon: House, group: "Cá nhân", visible: () => true, element: <Home /> },
-  { path: "/topics", label: "Danh sách đề tài", icon: LibraryBig, group: "Cá nhân", visible: has("SV"), element: <OpenTopics /> },
-  { path: "/registration", label: "Phiếu đăng ký", icon: FilePen, group: "Cá nhân", visible: has("SV"), element: <Registration /> },
-  { path: "/outline", label: "Đề cương", icon: FileText, group: "Cá nhân", visible: has("SV"), element: <Outline /> },
-  { path: "/thesis", label: "Khóa luận", icon: FileUp, group: "Cá nhân", visible: has("SV"), element: <MyThesis /> },
+  { path: "/topics", label: "Danh sách đề tài", icon: LibraryBig, group: "Đề tài", visible: has("SV"), element: <OpenTopics /> },
+  { path: "/registration", label: "Phiếu đăng ký", icon: FilePen, group: "Đề tài", visible: has("SV"), element: <Registration /> },
+  { path: "/outline", label: "Đề cương", icon: FileText, group: "Khóa luận", visible: has("SV"), element: <Outline /> },
+  { path: "/my-progress", label: "Báo cáo tiến độ", icon: TrendingUp, group: "Khóa luận", visible: has("SV"), element: <MyProgress /> },
+  { path: "/thesis", label: "Nộp khóa luận", icon: FileUp, group: "Khóa luận", visible: has("SV"), element: <MyThesis /> },
   { path: "/my-forms", label: "Biểu mẫu đã gửi", icon: ListChecks, group: "Cá nhân", visible: has("SV"), element: <MyForms /> },
   { path: "/my-topics", label: "Đề tài của tôi", icon: ClipboardList, group: "Cá nhân", visible: has("GV"), element: <MyTopics /> },
   {
@@ -92,6 +97,15 @@ export const PAGES: Page[] = [
     visible: has("GV", "Bộ môn", "BCN Khoa"),
     element: <Approvals />,
     detail: <ApprovalDetail />,
+  },
+  {
+    path: "/progress",
+    label: "Tiến độ SV",
+    icon: TrendingUp,
+    group: "Theo dõi",
+    visible: has("GV", "Bộ môn", "BCN Khoa"),
+    element: <Progress />,
+    detail: <ProgressDetail />,
   },
   { path: "/meetings", label: "Lịch họp", icon: CalendarClock, group: "Hội đồng", visible: has("SV", "GV"), element: <Meetings /> },
   {

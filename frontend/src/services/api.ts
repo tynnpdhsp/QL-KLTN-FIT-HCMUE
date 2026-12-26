@@ -76,15 +76,19 @@ export function remove(path: string): Promise<void> {
   return send<void>(path, { method: "DELETE" });
 }
 
+type Part = File | string | null;
+
 export function upload<T>(
   path: string,
-  parts: Record<string, File | string | null>,
+  parts: Record<string, Part | Part[]>,
   method: "POST" | "PUT" = "POST",
 ): Promise<T> {
   const body = new FormData();
   for (const [name, value] of Object.entries(parts)) {
-    if (value !== null) {
-      body.append(name, value);
+    for (const part of [value].flat()) {
+      if (part !== null) {
+        body.append(name, part);
+      }
     }
   }
   return send<T>(path, { method, body });

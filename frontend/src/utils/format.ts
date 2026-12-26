@@ -30,12 +30,29 @@ export function timeOnDay(value: string | null | undefined): string {
   return value ? `${value.slice(11, 16)}, ngày ${date(value)}` : "";
 }
 
+function daysTo(value: string): number {
+  return Math.round((Date.parse(value.slice(0, 10)) - Date.parse(today())) / 86_400_000);
+}
+
 export function daysLeft(value: string): string {
-  const days = Math.round((Date.parse(value.slice(0, 10)) - Date.parse(today())) / 86_400_000);
+  const days = daysTo(value);
   if (days > 0) {
     return `còn ${days} ngày`;
   }
   return days === 0 ? "hạn hôm nay" : `quá hạn ${-days} ngày`;
+}
+
+export function daysAgo(value: string): string {
+  const days = -daysTo(value);
+  if (days > 1) {
+    return `${days} ngày trước`;
+  }
+  return days === 1 ? "hôm qua" : "hôm nay";
+}
+
+export function twoDigitDate(value: string | null | undefined): string {
+  const [year, month, day] = value?.slice(0, 10).split("-") ?? [];
+  return `${day ?? "……"} tháng ${month ?? "……"} năm ${year ?? "……"}`;
 }
 
 export function score(value: number | string | null | undefined): string {
@@ -43,6 +60,10 @@ export function score(value: number | string | null | undefined): string {
     return "–";
   }
   return Number(value).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+export function extensionOf(name: string): string {
+  return /\.[^.]+$/.exec(name)?.[0].toLowerCase() ?? "";
 }
 
 export function fileSize(bytes: number): string {

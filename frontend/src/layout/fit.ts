@@ -1,6 +1,6 @@
 import type { Page } from "../app/routes";
 
-const FOLDED: Page["group"][] = ["Hội đồng", "Thiết lập"];
+const FOLDED: Page["group"][] = ["Đề tài", "Khóa luận", "Hội đồng", "Thiết lập"];
 
 export interface MenuItem {
   label: string;

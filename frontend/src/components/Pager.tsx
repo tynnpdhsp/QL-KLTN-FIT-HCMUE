@@ -6,6 +6,7 @@ interface Props {
   last: number;
   size: number;
   total: number;
+  unit?: string;
   onChange: (page: number) => void;
 }
 
@@ -19,12 +20,12 @@ function listPages(page: number, last: number): number[] {
   return all.filter((number) => near(number) || (near(number - 1) && near(number + 1)));
 }
 
-export function Pager({ page, last, size, total, onChange }: Props) {
+export function Pager({ page, last, size, total, unit = "Dòng", onChange }: Props) {
   const pages = listPages(page, last);
   return (
     <nav aria-label="Phân trang" className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-4">
       <p className="text-soft tabular-nums">
-        Dòng {(page - 1) * size + 1} – {Math.min(page * size, total)} trong {total}
+        {unit} {(page - 1) * size + 1} – {Math.min(page * size, total)} trong {total}
       </p>
       <div className="flex items-center gap-1">
         <button type="button" aria-label="Trang trước" disabled={page === 1} onClick={() => onChange(page - 1)} className={`${LOOK} ${PLAIN}`}>
