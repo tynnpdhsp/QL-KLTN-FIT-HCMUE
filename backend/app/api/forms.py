@@ -48,9 +48,23 @@ class WaitingOut(BaseModel):
     id: int
     name: str
     student: str
+    code: str
     topic: str
     submitted_at: datetime | None
     level: str
+
+
+class AnsweredOut(BaseModel):
+    id: int
+    name: str
+    student: str
+    code: str
+    topic: str
+    result: str
+    person_id: int
+    person: str
+    answered_at: datetime
+    status: str
 
 
 class AssignedOut(BaseModel):
@@ -431,11 +445,32 @@ def read_waiting(user: ApproverDep, session: SessionDep) -> list[WaitingOut]:
             id=form.id,
             name=form.NAME,
             student=form.enrollment.student.name,
+            code=form.enrollment.student.code,
             topic=form.chosen_topic.title,
             submitted_at=form.submitted_at,
             level=form.waiting_level,
         )
         for form in ApprovalForm.search(FormDB(session), period, user)
+    ]
+
+
+@router.get("/answered")
+def read_answered(user: ApproverDep, session: SessionDep) -> list[AnsweredOut]:
+    period = PeriodDB(session).current()
+    return [
+        AnsweredOut(
+            id=form.id,
+            name=form.NAME,
+            student=form.enrollment.student.name,
+            code=form.enrollment.student.code,
+            topic=form.chosen_topic.title,
+            result=given.result,
+            person_id=given.person_id,
+            person=given.person.name,
+            answered_at=given.at,
+            status=form.status,
+        )
+        for form, given in FormDB(session).read_answered(period, user)
     ]
 
 

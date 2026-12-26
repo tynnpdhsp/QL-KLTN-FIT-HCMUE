@@ -126,12 +126,15 @@ class Form(Base):
         return is_author or (self.status != FormStatus.DRAFT and self.concerns(user))
 
     def concerns(self, user: User) -> bool:
-        heads = user.has_role(RoleName.DEPARTMENT) and isinstance(user, Lecturer)
         return (
             user.has_role(RoleName.ADMIN, RoleName.DEAN)
             or user in self.guides().values()
-            or (heads and user.department_id == self.chosen_topic.department_id)
+            or self.is_headed_by(user)
         )
+
+    def is_headed_by(self, user: User) -> bool:
+        heads = user.has_role(RoleName.DEPARTMENT) and isinstance(user, Lecturer)
+        return heads and user.department_id == self.chosen_topic.department_id
 
     def current_signatures(self) -> list[Signature]:
         own = [item for item in self.signatures if item.person_id == self.author_id]
@@ -218,9 +221,23 @@ class ApprovalForm(Form):
             return users.read_by_role(RoleName.DEAN)
         raise NotImplementedError
 
+    def is_approver(self, level: Level, user: User, users: UserDB) -> bool:
+        if level == Level.DEPARTMENT:
+            return self.is_headed_by(user)
+        if level == Level.DEAN:
+            return user.has_role(RoleName.DEAN)
+        return user in self.approvers(level, users)
+
     def waits_for(self, user: User, users: UserDB) -> bool:
         level = self.waiting_level
-        return level is not None and user in self.approvers(level, users)
+        return level is not None and self.is_approver(level, user, users)
+
+    def answer_for(self, user: User, users: UserDB) -> Approval | None:
+        """Lần xác nhận gần nhất của người này, hoặc của người khác ở cấp người này đang giữ."""
+        own = [item for item in self.approvals if item.person_id == user.id]
+        passed = zip(self.levels(), self.current_approvals(), strict=False)
+        held = [item for level, item in passed if self.is_approver(level, user, users)]
+        return max([*own, *held], key=lambda item: item.id, default=None)
 
     def deadline(self, forms: FormDB) -> Deadline | None:
         if self.DEADLINE is None:

@@ -1,8 +1,8 @@
 from collections.abc import Sequence
 
-from sqlalchemy import Select, inspect, select
+from sqlalchemy import ColumnElement, Select, inspect, or_, select, true
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, selectin_polymorphic, selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
 from app.business.ballot import BallotMinutes
@@ -13,8 +13,10 @@ from app.business.outline import Outline, OutlineMinutes
 from app.business.period import Enrollment, Period
 from app.business.registration import Registration
 from app.business.review import OutlineReview
-from app.business.status import WAITING_PREFIX, Duty, FormStatus, OutlineStage
+from app.business.status import WAITING_PREFIX, Duty, FormStatus, OutlineStage, RoleName
 from app.business.supervisor import Supervisor
+from app.business.thesis import Thesis
+from app.business.topic import Topic
 from app.business.user import Student, User
 from app.data.log import ActivityLogDB, EmailDB
 from app.data.period import DeadlineDB
@@ -49,6 +51,53 @@ def with_hearings() -> list[LoaderOption]:
     ]
 
 
+def with_cases() -> list[LoaderOption]:
+    minutes = selectinload(OutlineMinutes.outline)
+    ballots = selectinload(BallotMinutes.council)
+    enrollments = (
+        selectinload(Registration.enrollment),
+        selectinload(Outline.enrollment),
+        minutes.selectinload(Outline.enrollment),
+        ballots.selectinload(GradingCouncil.thesis).selectinload(Thesis.enrollment),
+    )
+    councils = (
+        selectinload(Outline.council).selectinload(OutlineCouncil.members),
+        minutes.selectinload(Outline.council).selectinload(OutlineCouncil.members),
+        ballots.selectinload(GradingCouncil.members),
+    )
+    return [
+        selectin_polymorphic(ApprovalForm, ApprovalForm.__subclasses__()),
+        selectinload(ApprovalForm.signatures),
+        selectinload(ApprovalForm.approvals).selectinload(Approval.person),
+        selectinload(Registration.topic).selectinload(Topic.lecturer),
+        selectinload(Registration.invited_lecturer),
+        *(item.selectinload(Enrollment.student) for item in enrollments),
+        *(
+            item.selectinload(Enrollment.registration).selectinload(Registration.topic)
+            for item in enrollments[1:]
+        ),
+        *(
+            item.selectinload(Enrollment.supervisors).selectinload(Supervisor.lecturer)
+            for item in enrollments[1:]
+        ),
+        *(item.selectinload(CouncilMember.lecturer) for item in councils),
+    ]
+
+
+def in_period(period: Period) -> ColumnElement[bool]:
+    enrolled = select(Enrollment.id).where(Enrollment.period_id == period.id)
+    outlines = select(Outline.id).where(Outline.enrollment_id.in_(enrolled))
+    councils = select(GradingCouncil.id).where(GradingCouncil.period_id == period.id)
+    places = {
+        Registration: Registration.enrollment_id.in_(enrolled),
+        Outline: Outline.enrollment_id.in_(enrolled),
+        OutlineMinutes: OutlineMinutes.outline_id.in_(outlines),
+        BallotMinutes: BallotMinutes.council_id.in_(councils),
+    }
+    kinds = ApprovalForm.__subclasses__()
+    return or_(*(ApprovalForm.id.in_(select(kind.id).where(places[kind])) for kind in kinds))
+
+
 class FormDB:
     def __init__(self, session: Session) -> None:
         self.session = session
@@ -65,14 +114,30 @@ class FormDB:
             raise Missing(GONE)
         return form
 
+    def read_cases(
+        self, period: Period, *conditions: ColumnElement[bool]
+    ) -> Sequence[ApprovalForm]:
+        query = select(ApprovalForm).where(in_period(period), *conditions)
+        return self.session.scalars(query.options(*with_cases())).all()
+
     def read_waiting(self, period: Period, viewer: User) -> list[ApprovalForm]:
-        query = select(ApprovalForm).where(ApprovalForm.status.startswith(WAITING_PREFIX))
-        forms = [
-            form
-            for form in self.session.scalars(query)
-            if form.enrollment.period_id == period.id and form.waits_for(viewer, self.users)
+        forms = self.read_cases(period, ApprovalForm.status.startswith(WAITING_PREFIX))
+        waiting = [form for form in forms if form.waits_for(viewer, self.users)]
+        return sorted(waiting, key=lambda form: form.submitted_at)
+
+    def read_answered(self, period: Period, viewer: User) -> list[tuple[ApprovalForm, Approval]]:
+        shares = viewer.has_role(RoleName.DEPARTMENT, RoleName.DEAN)
+        given = true() if shares else Approval.person_id == viewer.id
+        forms = self.read_cases(
+            period, ApprovalForm.status != FormStatus.DRAFT, ApprovalForm.approvals.any(given)
+        )
+        answers = [(form, form.answer_for(viewer, self.users)) for form in forms]
+        kept = [
+            (form, given)
+            for form, given in answers
+            if given and form.visible_to(viewer) and not form.waits_for(viewer, self.users)
         ]
-        return sorted(forms, key=lambda form: form.submitted_at)
+        return sorted(kept, key=lambda pair: pair[1].at, reverse=True)
 
     def read_sent(self, period: Period, author: User) -> list[ApprovalForm]:
         query = select(ApprovalForm).where(ApprovalForm.author_id == author.id)
