@@ -73,6 +73,10 @@ export function NarrowRoute(route: Route) {
               <span className={`font-semibold group-hover:underline ${row.step.state === "next" ? "text-soft" : ""}`}>{row.name}</span>
               <span className={`text-right text-[15px] ${toneOf(row.step, route.failed)}`}>{row.step.status}</span>
             </Link>
+          ) : row.aside ? (
+            <Link to="/extension" className={`${smallTone(row)} inline-block hover:underline`}>
+              {row.name}
+            </Link>
           ) : (
             <span className={smallTone(row)}>{row.name}</span>
           )}

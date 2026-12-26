@@ -2,7 +2,14 @@ import type { Department } from "./user";
 
 export const CAPABLE = "Xác nhận SV đủ năng lực làm khóa luận.";
 
-export type FormKind = "registration" | "outline" | "outline_minutes" | "outline_review" | "ballot_minutes";
+export type FormKind =
+  | "registration"
+  | "topic_change"
+  | "extension_request"
+  | "outline"
+  | "outline_minutes"
+  | "outline_review"
+  | "ballot_minutes";
 export type LevelState = "agreed" | "rejected" | "waiting" | "next";
 
 export interface LevelInfo {
@@ -108,6 +115,9 @@ export interface FormDetail<Content = unknown> {
     address: string | null;
     phone: string | null;
     email: string;
+    course: string | null;
+    class_name: string | null;
+    program: string | null;
   };
   topic: { id: number; title: string; description: string; department: string };
   supervisors: {

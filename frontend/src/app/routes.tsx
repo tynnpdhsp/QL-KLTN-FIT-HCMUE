@@ -1,11 +1,13 @@
 import {
   BookOpenCheck,
   CalendarClock,
+  CalendarPlus,
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
   Coins,
   FilePen,
+  FilePenLine,
   FileText,
   FileUp,
   House,
@@ -30,6 +32,7 @@ import { Approvals } from "../pages/Approvals";
 import { BallotMinutes } from "../pages/BallotMinutes";
 import { BallotMinutesDetail } from "../pages/BallotMinutesDetail";
 import { Catalogs } from "../pages/Catalogs";
+import { Extension } from "../pages/Extension";
 import { Home } from "../pages/Home";
 import { Meetings } from "../pages/Meetings";
 import { MyForms } from "../pages/MyForms";
@@ -53,6 +56,7 @@ import { Registration } from "../pages/Registration";
 import { Regulations } from "../pages/Regulations";
 import { Remuneration } from "../pages/Remuneration";
 import { Scans } from "../pages/Scans";
+import { TopicChange } from "../pages/TopicChange";
 import { TopicReviews } from "../pages/TopicReviews";
 import { Users } from "../pages/Users";
 
@@ -76,9 +80,11 @@ export const PAGES: Page[] = [
   { path: "/", label: "Trang chủ", icon: House, group: "Cá nhân", visible: () => true, element: <Home /> },
   { path: "/topics", label: "Danh sách đề tài", icon: LibraryBig, group: "Đề tài", visible: has("SV"), element: <OpenTopics /> },
   { path: "/registration", label: "Phiếu đăng ký", icon: FilePen, group: "Đề tài", visible: has("SV"), element: <Registration /> },
+  { path: "/topic-change", label: "Thay đổi đề tài", icon: FilePenLine, group: "Đề tài", visible: has("SV"), element: <TopicChange /> },
   { path: "/outline", label: "Đề cương", icon: FileText, group: "Khóa luận", visible: has("SV"), element: <Outline /> },
   { path: "/my-progress", label: "Báo cáo tiến độ", icon: TrendingUp, group: "Khóa luận", visible: has("SV"), element: <MyProgress /> },
   { path: "/thesis", label: "Nộp khóa luận", icon: FileUp, group: "Khóa luận", visible: has("SV"), element: <MyThesis /> },
+  { path: "/extension", label: "Đơn gia hạn", icon: CalendarPlus, group: "Khóa luận", visible: has("SV"), element: <Extension /> },
   { path: "/my-forms", label: "Biểu mẫu đã gửi", icon: ListChecks, group: "Cá nhân", visible: has("SV"), element: <MyForms /> },
   { path: "/my-topics", label: "Đề tài của tôi", icon: ClipboardList, group: "Cá nhân", visible: has("GV"), element: <MyTopics /> },
   {

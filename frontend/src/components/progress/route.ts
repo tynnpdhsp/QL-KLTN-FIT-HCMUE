@@ -50,12 +50,12 @@ function lineTo(place: Place, before: Place): string {
   return `M${before.x} ${before.y}${climb}H${place.x}`;
 }
 
-function detourOf(round: number | null, reached: number): Detour {
+function detourOf(round: number | null, reached: number, status?: string): Detour {
   const submitted = reached > PLACES.findIndex((place) => place.name === "Khóa luận");
   if (round === 2) {
     return submitted ? "taken" : "here";
   }
-  return submitted ? "closed" : "open";
+  return submitted && status !== "Chưa đạt" ? "closed" : "open";
 }
 
 export function planRoute(steps: Step[], round: number | null): Route {
@@ -63,7 +63,7 @@ export function planRoute(steps: Step[], round: number | null): Route {
   const own = PLACES.filter((place) => place.group === current?.name);
   const here = own.find((place) => place.statuses?.includes(current?.status ?? "")) ?? own[0];
   const reached = here ? PLACES.indexOf(here) : PLACES.length;
-  const detour = detourOf(round, reached);
+  const detour = detourOf(round, reached, current?.status);
   const failed = FAILED.includes(current?.status ?? "");
 
   function lookOf(index: number): Look {

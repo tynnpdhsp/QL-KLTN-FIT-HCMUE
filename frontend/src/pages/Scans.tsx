@@ -19,6 +19,16 @@ import { filePath, MAX_DUPLICATE, scanStatus, type ScanStatus, type ThesisRow } 
 import { type ApiError, get, upload } from "../services/api";
 import { dateTime } from "../utils/format";
 
+function refusalFor(thesis: ThesisRow, ended: boolean): string | undefined {
+  if (ended) {
+    return "Đợt khóa luận đã kết thúc nên không sửa được.";
+  }
+  if (thesis.has_council) {
+    return "Khóa luận đã có hội đồng chấm nên không quét lại được.";
+  }
+  return thesis.outdated ? "SV đã chuyển sang đợt báo cáo 2 nên không quét bản của đợt 1 nữa." : undefined;
+}
+
 const FILTERS: ScanStatus[] = ["Chưa quét", "Chưa đạt", "Đạt"];
 
 const COLUMNS: Column<ThesisRow>[] = [
@@ -65,9 +75,7 @@ function ScanForm({ thesis, ended, onClose, onDone }: ScanProps) {
   const [failure, setFailure] = useState<string>();
   const [sending, setSending] = useState(false);
   const valid = isWithin(percent, 0, 100);
-  const closed = ended
-    ? "Đợt khóa luận đã kết thúc nên không sửa được."
-    : thesis.has_council && "Khóa luận đã có hội đồng chấm nên không quét lại được.";
+  const closed = refusalFor(thesis, ended);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

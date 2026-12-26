@@ -110,6 +110,7 @@ function SubmitPanel(props: SubmitProps) {
   const closed = thesis?.has_council
     ? "Khóa luận đã có hội đồng chấm nên không nộp lại được."
     : deadline.locked && "Đã qua hạn nộp khóa luận.";
+  const extendable = deadline.locked && round === 1 && !thesis?.has_council && thesis?.scan?.result !== "Đạt";
   return (
     <Panel title={`Nộp khóa luận, đợt báo cáo ${round}`}>
       <div className="space-y-5">
@@ -122,6 +123,14 @@ function SubmitPanel(props: SubmitProps) {
           ]}
         />
         {closed ? <Strip tone={thesis?.has_council ? "info" : "warn"}>{closed}</Strip> : <SubmitForm {...props} />}
+        {extendable && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p>Đơn gia hạn được đồng ý thì bạn nộp khóa luận ở đợt báo cáo 2.</p>
+            <Button kind="primary" to="/extension">
+              Mở đơn gia hạn
+            </Button>
+          </div>
+        )}
       </div>
     </Panel>
   );

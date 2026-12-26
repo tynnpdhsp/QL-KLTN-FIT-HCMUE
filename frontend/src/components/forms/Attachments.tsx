@@ -1,4 +1,5 @@
 import { isBallotMinutes } from "../../model/ballot";
+import { isTopicChange } from "../../model/change";
 import { type FormDetail, filePath } from "../../model/form";
 import { FAILED, isMinutes, isOutline, isReview, resubmitNote, sourceLabel } from "../../model/outline";
 import { score } from "../../utils/format";
@@ -15,6 +16,10 @@ function fileLabel(form: FormDetail, key: string): string {
 }
 
 function ownFacts(form: FormDetail): Fact[] {
+  if (isTopicChange(form)) {
+    const description = <span className="whitespace-pre-line">{form.content.new_description}</span>;
+    return [{ label: "Mô tả đề tài mới", value: description, wide: true }];
+  }
   if (isReview(form)) {
     return [{ label: "Đề cương", value: <OutlineFiles outline={form.content.outline_id} hearing={form.content.hearing} />, wide: true }];
   }
@@ -58,7 +63,7 @@ export function Attachments({ form }: { form: FormDetail }) {
             wide: true,
           })),
           ...ownFacts(form),
-          { label: "Mô tả đề tài", value: <span className="whitespace-pre-line">{form.topic.description}</span>, wide: true },
+          { label: isTopicChange(form) ? "Mô tả đề tài đã đăng ký" : "Mô tả đề tài", value: <span className="whitespace-pre-line">{form.topic.description}</span>, wide: true },
           { label: "Bộ môn phụ trách", value: form.topic.department, wide: true },
           ...form.supervisors.map((item) => ({ label: item.role, value: [item.name, item.degree].filter(Boolean).join(", "), wide: true })),
         ]}

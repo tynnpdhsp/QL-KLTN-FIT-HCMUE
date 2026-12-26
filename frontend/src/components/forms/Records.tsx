@@ -1,50 +1,12 @@
 import { ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { useLoad } from "../../hooks/useLoad";
-import { type FormDetail, filePath } from "../../model/form";
+import type { FormDetail } from "../../model/form";
 import { type Hearing, hearingsOf, stageOf } from "../../model/outline";
-import { get } from "../../services/api";
-import { Button } from "../Button";
-import { FileLink } from "../files";
-import { LoadError } from "../LoadError";
-import { Modal } from "../Modal";
 import { Panel } from "../Panel";
-import { FormPaper } from "../paper/FormPaper";
 import { StatusTag, Tag } from "../Tag";
+import { type OpenedRecord, RecordDialog } from "./RecordDialog";
 
 const MINUTES = "Biên bản của hội đồng";
-
-interface Opened {
-  id: number;
-  title: string;
-}
-
-function RecordDialog({ id, title, onClose }: Opened & { onClose: () => void }) {
-  const { data: form, error, reload } = useLoad(() => get<FormDetail>(`forms/${id}`), [id]);
-  const printed = form?.files.find((file) => file.key === "completed");
-  return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      wide
-      footer={
-        <>
-          {form && printed && (
-            <span className="mr-auto self-center">
-              <FileLink href={filePath(form, printed)} name={printed.name} />
-            </span>
-          )}
-          <Button kind="primary" onClick={onClose}>
-            Đóng
-          </Button>
-        </>
-      }
-    >
-      {error && <LoadError message={error} onRetry={reload} />}
-      {form && <FormPaper form={form} />}
-    </Modal>
-  );
-}
 
 interface RowProps {
   title: string;
@@ -77,7 +39,7 @@ function Row({ title, note, tag, onOpen }: RowProps) {
   );
 }
 
-function HearingRecords({ hearing, own, onOpen }: { hearing: Hearing; own: number | null; onOpen: (opened: Opened) => void }) {
+function HearingRecords({ hearing, own, onOpen }: { hearing: Hearing; own: number | null; onOpen: (opened: OpenedRecord) => void }) {
   const { minutes, reviews, missing, over } = hearing;
   return (
     <ul className="divide-y divide-line-soft">
@@ -105,7 +67,7 @@ function HearingRecords({ hearing, own, onOpen }: { hearing: Hearing; own: numbe
 }
 
 export function Records({ form }: { form: FormDetail }) {
-  const [opened, setOpened] = useState<Opened>();
+  const [opened, setOpened] = useState<OpenedRecord>();
   const hearings = hearingsOf(form).filter((item) => item.minutes || item.reviews.length > 0 || item.missing.length > 0);
   if (hearings.length === 0) {
     return null;

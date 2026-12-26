@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export function Paper({ title, children }: { title: string; children: ReactNode }) {
+export function Paper({ title, children }: { title: ReactNode; children: ReactNode }) {
   const rule = "after:mx-auto after:mt-1 after:block after:border-b after:border-current";
   return (
     <div className="@container min-w-0">

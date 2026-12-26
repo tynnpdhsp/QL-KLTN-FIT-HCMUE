@@ -23,6 +23,7 @@ export interface ThesisState {
 export interface ThesisRow extends MyThesis {
   student: { code: string; name: string };
   topic: string;
+  outdated: boolean;
 }
 
 export const MAX_DUPLICATE = 20;

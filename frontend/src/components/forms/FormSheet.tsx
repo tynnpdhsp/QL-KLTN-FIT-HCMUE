@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { FormDetail } from "../../model/form";
 import { date } from "../../utils/format";
-import { FactStrip } from "../FactStrip";
+import { type Fact, FactStrip } from "../FactStrip";
 
 interface SectionProps {
   title: string;
@@ -24,10 +24,11 @@ export function Section({ title, extra, children }: SectionProps) {
 interface SheetProps {
   form: FormDetail;
   topicExtra?: ReactNode;
+  studentExtra?: Fact[];
   children?: ReactNode;
 }
 
-export function FormSheet({ form, topicExtra, children }: SheetProps) {
+export function FormSheet({ form, topicExtra, studentExtra = [], children }: SheetProps) {
   const { student, topic } = form;
   return (
     <div className="min-w-0 rounded-panel border border-line-soft">
@@ -37,6 +38,7 @@ export function FormSheet({ form, topicExtra, children }: SheetProps) {
             { label: "Họ và tên", value: <span className="font-medium">{student.name}</span> },
             { label: "Mã số SV", value: student.code },
             { label: "Ngành", value: student.major },
+            ...studentExtra,
             { label: "Ngày sinh", value: date(student.birthday) },
             { label: "Nơi sinh", value: student.birthplace },
             { label: "Điện thoại", value: student.phone },

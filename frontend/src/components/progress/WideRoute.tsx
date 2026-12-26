@@ -27,11 +27,24 @@ function DetourStop({ detour }: { detour: Detour }) {
     return null;
   }
   const here = detour === "here";
+  if (detour === "open") {
+    return (
+      <Link to="/extension" className="group">
+        <g transform="translate(767 122)">
+          <rect x={-90} y={-12} width={180} height={46} fill="transparent" />
+          <circle r={6} strokeWidth={3} className="fill-white stroke-mark" />
+          <text y={27} textAnchor="middle" className="fill-current text-[13px] text-mark-ink group-hover:underline">
+            Gia hạn sang đợt báo cáo 2
+          </text>
+        </g>
+      </Link>
+    );
+  }
   return (
     <g transform="translate(767 122)">
-      {detour === "open" ? <circle r={6} strokeWidth={3} className="fill-white stroke-mark" /> : <Mark look={here ? "here" : "done"} big={here} />}
+      <Mark look={here ? "here" : "done"} big={here} />
       <text y={here ? 39 : 27} textAnchor="middle" className={`fill-current text-[13px] text-mark-ink ${here ? "font-semibold" : ""}`}>
-        {detour === "open" ? "Gia hạn sang đợt báo cáo 2" : "Đợt báo cáo 2"}
+        Đợt báo cáo 2
       </text>
     </g>
   );
