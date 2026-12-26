@@ -203,7 +203,7 @@ class Loader:
     def account(self, account: str, name: str, index: int) -> dict[str, str]:
         return {
             "name": name,
-            "email": f"{account}@fit.test",
+            "email": f"{account}{people.DOMAIN}",
             "phone": f"09000000{index:02}",
             "address": "280 An Dương Vương, Thành phố Hồ Chí Minh",
             "password_hash": NO_PASSWORD if account == people.NEW_STUDENT else self.password,

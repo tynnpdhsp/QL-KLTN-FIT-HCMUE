@@ -70,6 +70,8 @@ python -m sample
 
 Lệnh này xóa cơ sở dữ liệu trên máy, cài lại rồi nạp dữ liệu. Chạy lại khi cần dữ liệu sạch.
 
+Lệnh dừng lại và không xóa gì khi cơ sở dữ liệu có tài khoản thật, tức là email không có đuôi `@fit.test`. Nếu đó chỉ là tài khoản bạn tạo để thử, hãy xóa cơ sở dữ liệu bằng `docker compose down -v`, bật lại rồi nạp dữ liệu mẫu.
+
 ## Cài hệ thống trống
 
 Cách này dùng khi đưa hệ thống vào dùng thật. Cơ sở dữ liệu phải trống, không nạp dữ liệu mẫu.

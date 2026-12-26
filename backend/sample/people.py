@@ -1,4 +1,5 @@
 PASSWORD = "Kltn@2026"
+DOMAIN = "@fit.test"
 
 WORKPLACE = "Khoa Công nghệ Thông tin, Trường Đại học Sư phạm Thành phố Hồ Chí Minh"
 QUOTAS = {"Thạc sĩ": 3, "Tiến sĩ": 5, "Phó giáo sư": 9, "Giáo sư": 12}
