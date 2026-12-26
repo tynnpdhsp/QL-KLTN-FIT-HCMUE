@@ -141,6 +141,9 @@ Mọi tài khoản có mật khẩu `Kltn@2026`, trừ `sv20@fit.test`.
 | `sv25@fit.test` | SV phải chỉnh sửa đề cương theo góp ý của hội đồng |
 | `sv26@fit.test` | SV được hội đồng cho nộp lại đề cương |
 | `sv27@fit.test` | SV đã nộp lại đề cương, hội đồng chưa có lịch họp lại |
+| `sv28@fit.test` | SV có phiếu thay đổi đề tài đang chờ `gv06` xác nhận |
+| `sv29@fit.test` | SV có khóa luận quét chưa đạt, đơn gia hạn đang chờ `gv04` xác nhận |
+| `sv30@fit.test` | SV đã đổi tên đề tài, đơn gia hạn bị `gv04` trả về |
 
 Hai tệp `danh_sach_sv.xlsx`, `danh_sach_gv.xlsx` trong thư mục `backend/sample/files` dùng để thử tải danh sách lên. Mỗi tệp có vài dòng sai để xem hệ thống báo lỗi.
 
@@ -185,5 +188,5 @@ frontend/src/
 - **`Cannot connect to the Docker daemon`**: mở Docker Desktop, chờ chạy xong rồi gõ lại lệnh.
 - **`connection refused` ở cổng 5434**: cơ sở dữ liệu chưa bật. Chạy `docker compose up -d`.
 - **Cổng 5173 hoặc 8000 đang bận**: tắt chương trình đang dùng cổng đó.
-- **`relation "users" does not exist`**, hoặc lệnh nạp dữ liệu mẫu dừng lại vì gặp bảng có tên tiếng Việt: cơ sở dữ liệu được tạo từ bản cũ. Xóa bằng `docker compose down -v`, bật lại rồi nạp dữ liệu mẫu. Nếu chạy bằng `compose.app.yaml` thì thêm `-f compose.app.yaml` vào lệnh xóa.
+- **`relation "…" does not exist`**, hoặc lệnh nạp dữ liệu mẫu dừng lại vì gặp bảng có tên tiếng Việt: cơ sở dữ liệu được tạo từ bản cũ. Xóa bằng `docker compose down -v`, bật lại rồi nạp dữ liệu mẫu. Nếu chạy bằng `compose.app.yaml` thì thêm `-f compose.app.yaml` vào lệnh xóa.
 - **Không cài được Docker**: cài PostgreSQL 16, tạo một cơ sở dữ liệu trống rồi sửa `DATABASE_URL` trong `.env`. Để trống `SMTP_HOST` thì hệ thống chỉ ghi email vào cơ sở dữ liệu, không gửi đi.
