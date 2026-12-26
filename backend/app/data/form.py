@@ -24,7 +24,7 @@ from app.data.supervisor import SupervisorDB
 from app.data.topic import TopicDB
 from app.data.user import UserDB
 
-GONE = "Không tìm thấy mẫu."
+GONE = "Không tìm thấy biểu mẫu."
 RELATED = ("signatures", "approvals", "minutes", "reviews")
 
 

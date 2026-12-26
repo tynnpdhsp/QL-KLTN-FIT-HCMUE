@@ -14,7 +14,7 @@ from tests.test_registrations import MINE, form_of, free_topic
 from tests.test_topics import refused
 
 ANSWERED = "GVHD chính đã cho ý kiến nên không rút được."
-NOT_WAITING = "Mẫu này không còn chờ xác nhận."
+NOT_WAITING = "Biểu mẫu này không còn chờ xác nhận."
 
 
 def withdraw(client, form_id):
@@ -31,7 +31,7 @@ def test_withdrawn_registration_is_free_to_change(client_as, session, ink):
     assert waiting_of(client_as("gv01")) == []
     assert session.scalars(select(Email)).all() == []
     log = session.scalars(select(ActivityLog)).one()
-    assert (log.action, log.user.email) == ("Rút mẫu", "sv04@fit.test")
+    assert (log.action, log.user.email) == ("Rút biểu mẫu", "sv04@fit.test")
     assert log.content == "Mẫu 1. Phiếu đăng ký đề tài của Phạm Thùy Dương"
 
     body = {"topic_id": form.topic_id}
@@ -110,7 +110,7 @@ def test_link_in_the_email_tells_the_form_was_withdrawn(client_as, session):
     path = f"/api/forms/{form_of(session, 'sv04').id}"
     withdraw(client_as("sv04"), form_of(session, "sv04").id)
     for account in ("gv01", "bm01"):
-        refused(client_as(account).get(path), 403, "SV đã rút mẫu này về để sửa.")
+        refused(client_as(account).get(path), 403, "SV đã rút biểu mẫu này về để sửa.")
     draft = f"/api/forms/{form_of(session, 'sv03').id}"
     for account, address in (("gv02", path), ("gv01", draft)):
         message = "Bạn không có quyền thực hiện thao tác này."
@@ -153,4 +153,4 @@ def test_withdrawing_while_the_supervisor_answers(race, ink):
     )
     assert sorted(reply.status_code for reply in replies) == [200, 409]
     loser = next(reply for reply in replies if reply.status_code == 409)
-    assert loser.json()["detail"] in (ANSWERED, "Mẫu này không còn chờ bạn xác nhận.")
+    assert loser.json()["detail"] in (ANSWERED, "Biểu mẫu này không còn chờ bạn xác nhận.")

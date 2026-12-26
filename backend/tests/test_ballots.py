@@ -16,7 +16,7 @@ from app.data.user import UserDB
 from tests.test_forms import confirm, waiting_of
 from tests.test_topics import refused
 
-SENT = "Mẫu này đã được gửi."
+SENT = "Biểu mẫu này đã được gửi."
 WRONG = "Điểm phải từ 0 đến 10, tối đa một chữ số thập phân."
 INVALID = "không hợp lệ"
 
@@ -194,7 +194,7 @@ def test_minutes_are_confirmed_and_printed(client_as, session, ink):
     assert client_as("sv15").get("/api/home").json()["steps"][3]["status"] == "8,8 điểm"
     emails = session.scalars(select(Email)).all()
     assert [(email.recipient.email, email.subject) for email in emails] == [
-        ("gv06@fit.test", "Mẫu chờ xác nhận: Biên bản kiểm phiếu của Dương Hồng Phúc")
+        ("gv06@fit.test", "Biểu mẫu chờ xác nhận: Biên bản kiểm phiếu của Dương Hồng Phúc")
     ]
 
     file = secretary.get(f"/api/forms/{form['id']}/files/completed")

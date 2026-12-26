@@ -20,11 +20,11 @@ def cards(client):
     [("gv01", 1), ("gv02", 2), ("gv07", 1), ("bm01", 1), ("bm02", 1), ("bcnkhoa", 1), ("gv06", 1)],
 )
 def test_each_approver_has_waiting_forms(client_as, account, count):
-    assert cards(client_as(account))["Mẫu chờ xác nhận"] == count
+    assert cards(client_as(account))["Biểu mẫu chờ xác nhận"] == count
 
 
 def test_nobody_else_is_waited_for(client_as):
-    assert cards(client_as("gv04"))["Mẫu chờ xác nhận"] == 0
+    assert cards(client_as("gv04"))["Biểu mẫu chờ xác nhận"] == 0
 
 
 def test_department_sees_its_waiting_topics(client_as):
@@ -36,7 +36,7 @@ def test_staff_cards(client_as):
     expected = {"SV của đợt": len(ENROLLED), "Đề tài đã duyệt": 27, "Khóa luận đã nộp": 5}
     assert cards(client_as("quantri")) == expected
     assert cards(client_as("thukykhoa")) == expected
-    assert cards(client_as("bcnkhoa")) == {"Mẫu chờ xác nhận": 1, **expected}
+    assert cards(client_as("bcnkhoa")) == {"Biểu mẫu chờ xác nhận": 1, **expected}
     notes = [card["note"] for card in client_as("quantri").get("/api/home").json()["cards"]]
     assert notes == ["2 SV chưa đăng ký", "6 đề tài còn trống", "1 khóa luận chưa quét"]
 

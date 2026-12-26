@@ -63,7 +63,7 @@ def test_invited_lecturer_comes_before_the_department(client_as, session, ink):
     assert form.id in [item["id"] for item in waiting_of(client_as("gv07"))]
     assert form.id not in [item["id"] for item in waiting_of(client_as("bm01"))]
     [email] = emails_to(session, "gv07")
-    assert email.subject == "Mẫu chờ xác nhận: Phiếu đăng ký đề tài của Phạm Thùy Dương"
+    assert email.subject == "Biểu mẫu chờ xác nhận: Phiếu đăng ký đề tài của Phạm Thùy Dương"
     assert "Trần Quốc Bảo mời bạn làm người hướng dẫn thứ hai." in email.body
     assert "Cấp tiếp theo là GVHD phụ." in emails_to(session, "sv04")[0].body
     assert emails_to(session, "bm01") == []
@@ -104,7 +104,7 @@ def test_declined_invitation_goes_back_to_the_main_supervisor(client_as, session
     assert [guide["role"] for guide in seen["supervisors"]] == ["GVHD chính"]
     assert guides_of(session, "sv04") == {}
     assert client_as("gv07").get(f"/api/forms/{form.id}").status_code == 403
-    message = "Mẫu này đã được gửi."
+    message = "Biểu mẫu này đã được gửi."
     refused(client_as("sv04").post(f"{MINE}/submit", json={"signature": ink}), 409, message)
     body = {"topic_id": form.topic_id}
     reply = client_as("sv01").post("/api/registrations", json=body)
@@ -115,7 +115,7 @@ def test_declined_invitation_goes_back_to_the_main_supervisor(client_as, session
     assert line in email.body and "đang chờ xác nhận ở cấp GVHD chính" in email.body
     email = emails_to(session, "sv04")[-1]
     assert email.subject == "Phiếu đăng ký đề tài: GVHD phụ không đồng ý"
-    assert "Mẫu trở lại GVHD chính, bạn không phải gửi lại." in email.body
+    assert "Biểu mẫu trở lại GVHD chính, bạn không phải gửi lại." in email.body
     told = guiding(client_as("gv01"), form.id)
     assert told["declined"] == {"name": "Lâm Thế Vinh", "comment": "Tôi nhận đủ SV rồi."}
     assert (told["invited"], told["capable"]) == (None, True)

@@ -16,7 +16,7 @@ import { matches } from "../utils/search";
 type Tab = "waiting" | "answered";
 type Row = WaitingForm | AnsweredForm;
 
-const FORM: Column<Row> = { title: "Mẫu", width: "25%", render: (row) => <Cell title={row.name} note={row.student} /> };
+const FORM: Column<Row> = { title: "Biểu mẫu", width: "25%", render: (row) => <Cell title={row.name} note={row.student} /> };
 const TOPIC: Column<Row> = { title: "Đề tài", render: (row) => <span className="text-right sm:text-left">{row.topic}</span> };
 
 const WAITING: Column<WaitingForm>[] = [
@@ -43,7 +43,7 @@ function answeredColumns(me: number): Column<AnsweredForm>[] {
         </div>
       ),
     },
-    { title: "Trạng thái mẫu", align: "center", width: "19%", render: (row) => <StatusTag status={row.status} /> },
+    { title: "Trạng thái biểu mẫu", align: "center", width: "19%", render: (row) => <StatusTag status={row.status} /> },
   ];
 }
 
@@ -65,7 +65,7 @@ export function Approvals() {
 
   return (
     <>
-      <PageHead title="Xác nhận mẫu" note={me.period ? `Năm học ${me.period.year}` : undefined} />
+      <PageHead title="Xác nhận biểu mẫu" note={me.period ? `Năm học ${me.period.year}` : undefined} />
       <Panel
         extra={
           <div className="flex w-full flex-wrap items-center gap-x-5 gap-y-3 max-sm:pb-3">
@@ -80,8 +80,8 @@ export function Approvals() {
                 onChange={(tab) => show({ tab })}
               />
             </div>
-            <div className="w-full sm:w-80 sm:pb-2">
-              <SearchBox label="Tìm SV, đề tài hoặc tên mẫu" value={view.query} onChange={(query) => show({ query })} />
+            <div className="w-full sm:w-88 sm:pb-2">
+              <SearchBox label="Tìm SV, đề tài hoặc tên biểu mẫu" value={view.query} onChange={(query) => show({ query })} />
             </div>
           </div>
         }
@@ -95,7 +95,7 @@ export function Approvals() {
             columns={WAITING}
             rows={waits ?? []}
             loading={waiting.loading}
-            empty={view.query ? "Không tìm thấy mẫu phù hợp" : "Không có mẫu nào đang chờ bạn xác nhận"}
+            empty={view.query ? "Không tìm thấy biểu mẫu phù hợp" : "Không có biểu mẫu nào đang chờ bạn xác nhận"}
           />
         ) : (
           <Table
@@ -103,7 +103,7 @@ export function Approvals() {
             columns={answeredColumns(me.id)}
             rows={given ?? []}
             loading={answered.loading}
-            empty={view.query ? "Không tìm thấy mẫu phù hợp" : "Bạn chưa xác nhận mẫu nào trong đợt này"}
+            empty={view.query ? "Không tìm thấy biểu mẫu phù hợp" : "Bạn chưa xác nhận biểu mẫu nào trong đợt này"}
           />
         )}
       </Panel>

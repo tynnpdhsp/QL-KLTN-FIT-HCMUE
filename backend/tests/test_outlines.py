@@ -16,7 +16,7 @@ from tests.test_forms import confirm, outline_waiting, states, waiting_of
 from tests.test_topics import refused
 
 MINE = "/api/outlines/mine"
-SENT = "Mẫu này đã được gửi."
+SENT = "Biểu mẫu này đã được gửi."
 CHANGES = "Thông qua đề cương nhưng sinh viên phải chỉnh sửa theo góp ý"
 PLAN = {
     "weeks": 15,
@@ -122,10 +122,10 @@ def test_outline_goes_to_the_main_supervisor(client_as, session, sample_file, in
     email = session.scalars(select(Email)).one()
     assert (email.recipient.email, email.subject) == (
         "gv01@fit.test",
-        "Mẫu chờ xác nhận: Đề cương của Bùi Khánh Huyền",
+        "Biểu mẫu chờ xác nhận: Đề cương của Bùi Khánh Huyền",
     )
     log = session.scalars(select(ActivityLog)).one()
-    assert (log.action, log.content) == ("Ký mẫu", "Mẫu 2.1. Đề cương của Bùi Khánh Huyền")
+    assert (log.action, log.content) == ("Ký biểu mẫu", "Mẫu 2.1. Đề cương của Bùi Khánh Huyền")
     refused(student.put(MINE, json=PLAN), 409, SENT)
     refused(attach(student, sample_file("de_cuong.pdf")), 409, SENT)
     refused(send(student, ink), 409, SENT)

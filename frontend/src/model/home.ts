@@ -16,9 +16,9 @@ export const WORKS: Work[] = [
   },
   {
     path: "/approvals",
-    what: "mẫu chờ xác nhận",
-    note: "Xem nội dung mẫu, ghi ý kiến rồi ký.",
-    action: "Xác nhận mẫu",
+    what: "biểu mẫu chờ xác nhận",
+    note: "Xem nội dung biểu mẫu, ghi ý kiến rồi ký.",
+    action: "Xác nhận biểu mẫu",
   },
   {
     path: "/topic-reviews",

@@ -30,7 +30,7 @@ from app.data.period import PeriodDB
 from app.data.remuneration import RegulationDB
 from app.infrastructure import storage
 
-router = APIRouter(prefix="/forms", tags=["Xác nhận mẫu"])
+router = APIRouter(prefix="/forms", tags=["Xác nhận biểu mẫu"])
 ApproverDep = Annotated[
     User, Depends(require(RoleName.LECTURER, RoleName.DEPARTMENT, RoleName.DEAN))
 ]
@@ -154,7 +154,7 @@ def read_form(form_id: int, user: UserDep, session: SessionDep) -> Form:
     if form.visible_to(user):
         return form
     if isinstance(form, ApprovalForm) and form.is_withdrawn() and form.concerns(user):
-        raise Forbidden("SV đã rút mẫu này về để sửa.")
+        raise Forbidden("SV đã rút biểu mẫu này về để sửa.")
     raise Forbidden
 
 
@@ -163,7 +163,7 @@ FormDep = Annotated[Form, Depends(read_form)]
 
 def read_approval_form(form: FormDep) -> ApprovalForm:
     if not isinstance(form, ApprovalForm):
-        raise Refused("Mẫu này không qua cấp xác nhận nào.")
+        raise Refused("Biểu mẫu này không qua cấp xác nhận nào.")
     return form
 
 

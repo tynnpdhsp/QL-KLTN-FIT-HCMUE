@@ -149,7 +149,7 @@ export function Profile() {
   }
   return (
     <>
-      <PageHead title={TITLE} note="Các biểu mẫu lập sau khi lưu dùng thông tin mới. Mẫu đã hoàn thành không đổi." />
+      <PageHead title={TITLE} note="Các biểu mẫu lập sau khi lưu dùng thông tin mới. Biểu mẫu đã hoàn thành không đổi." />
       <div className="grid items-start gap-x-14 gap-y-9 lg:grid-cols-[3fr_2fr]">
         <Panel title="Thông tin bạn tự cập nhật">
           <ProfileForm profile={profile} onDone={reload} />

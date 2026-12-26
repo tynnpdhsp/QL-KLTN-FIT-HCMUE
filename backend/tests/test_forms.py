@@ -16,7 +16,7 @@ from app.data.period import PeriodDB
 from tests.test_registrations import MINE, attach, form_of, free_topic
 from tests.test_topics import refused
 
-GONE = "Mẫu này không còn chờ bạn xác nhận."
+GONE = "Biểu mẫu này không còn chờ bạn xác nhận."
 
 
 def waiting_of(client):
@@ -131,13 +131,13 @@ def test_approvers_and_the_student_are_emailed(client_as, session, ink):
     confirm(client_as("gv01"), form.id, ink, comment="Đồng ý hướng dẫn.")
     emails = session.scalars(select(Email).order_by(Email.id)).all()
     assert [(email.recipient.email, email.subject) for email in emails] == [
-        ("bm01@fit.test", "Mẫu chờ xác nhận: Phiếu đăng ký đề tài của Phạm Thùy Dương"),
+        ("bm01@fit.test", "Biểu mẫu chờ xác nhận: Phiếu đăng ký đề tài của Phạm Thùy Dương"),
         ("sv04@fit.test", "Phiếu đăng ký đề tài: GVHD chính đồng ý"),
     ]
     assert "Cấp tiếp theo là Bộ môn." in emails[1].body
     assert "Ý kiến: Đồng ý hướng dẫn." in emails[1].body
     log = session.scalars(select(ActivityLog)).one()
-    assert (log.action, log.user.email) == ("Xác nhận mẫu", "gv01@fit.test")
+    assert (log.action, log.user.email) == ("Xác nhận biểu mẫu", "gv01@fit.test")
     assert log.content == (
         "Mẫu 1. Phiếu đăng ký đề tài của Phạm Thùy Dương. "
         "GVHD chính: Đồng ý. Ý kiến: Đồng ý hướng dẫn."
@@ -254,7 +254,7 @@ def test_draft_is_seen_only_by_its_author(client_as, session):
 
 
 def test_missing_form_and_file(client_as, session):
-    refused(client_as("gv01").get("/api/forms/999999"), 404, "Không tìm thấy mẫu.")
+    refused(client_as("gv01").get("/api/forms/999999"), 404, "Không tìm thấy biểu mẫu.")
     path = f"/api/forms/{form_of(session, 'sv04').id}/files/completed"
     refused(client_as("gv01").get(path), 404, "Không tìm thấy tệp.")
 

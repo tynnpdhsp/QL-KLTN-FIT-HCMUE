@@ -126,7 +126,7 @@ def test_signed_review_is_printed_and_shared(client_as, session, ink):
     assert form["files"] == [{"key": "completed", "name": "Mau_2_2_49.01.104.910.docx"}]
     log = session.scalars(select(ActivityLog)).one()
     assert (log.action, log.content) == (
-        "Ký mẫu",
+        "Ký biểu mẫu",
         "Mẫu 2.2. Phiếu nhận xét đề cương của Đỗ Phương Linh",
     )
     path = f"/api/forms/{form['id']}"
@@ -266,7 +266,7 @@ def test_signed_review_keeps_what_it_said(client_as, session, ink):
 
 def test_review_passes_no_level(client_as, session, ink):
     form = sign(client_as("gv03"), session, ink).json()
-    message = "Mẫu này không qua cấp xác nhận nào."
+    message = "Biểu mẫu này không qua cấp xác nhận nào."
     refused(confirm(client_as("bm02"), form["id"], ink), 409, message)
     refused(client_as("gv03").post(f"/api/forms/{form['id']}/withdraw"), 409, message)
     assert (form["can_approve"], form["can_withdraw"]) == (False, False)

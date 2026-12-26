@@ -12,7 +12,7 @@ from tests.test_topics import refused
 
 MINE = "/api/registrations/mine"
 TAKEN = "Bạn đã có phiếu đăng ký trong đợt này."
-SENT = "Mẫu này đã được gửi."
+SENT = "Biểu mẫu này đã được gửi."
 CLOSED = "Bạn không đăng ký được đề tài này."
 
 
@@ -59,10 +59,10 @@ def test_student_registers_and_the_lecturer_is_told(client_as, session, sample_f
     assert [item["state"] for item in form["levels"]] == ["waiting", "next", "next"]
     email = session.scalars(select(Email)).one()
     assert email.recipient.email == "gv02@fit.test"
-    assert email.subject == "Mẫu chờ xác nhận: Phiếu đăng ký đề tài của Nguyễn Hoàng An"
+    assert email.subject == "Biểu mẫu chờ xác nhận: Phiếu đăng ký đề tài của Nguyễn Hoàng An"
     assert f"/approvals/{form['id']}" in email.body
     log = session.scalars(select(ActivityLog)).one()
-    assert (log.action, log.user.email) == ("Ký mẫu", "sv01@fit.test")
+    assert (log.action, log.user.email) == ("Ký biểu mẫu", "sv01@fit.test")
     assert log.content == "Mẫu 1. Phiếu đăng ký đề tài của Nguyễn Hoàng An"
 
 

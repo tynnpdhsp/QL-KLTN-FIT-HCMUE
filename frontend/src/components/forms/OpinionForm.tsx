@@ -19,13 +19,13 @@ function nextStep(form: FormDetail, { agree, invited }: Opinion): string {
   if (!agree) {
     return guided && level === "GVHD phụ"
       ? "Phiếu trở lại GVHD chính. SV không phải gửi lại."
-      : "Mẫu được trả về để người lập sửa và gửi lại.";
+      : "Biểu mẫu được trả về để người lập sửa và gửi lại.";
   }
   if (invited) {
     return `Phiếu được chuyển tới ${invited.name} để cùng hướng dẫn.`;
   }
   const next = form.levels.find((item) => item.state === "next" && !(guided && item.name === "GVHD phụ"));
-  return next ? `Mẫu được chuyển tới ${next.name}.` : "Đây là cấp cuối. Mẫu sẽ hoàn thành.";
+  return next ? `Biểu mẫu được chuyển tới ${next.name}.` : "Đây là cấp cuối. Biểu mẫu sẽ hoàn thành.";
 }
 
 function GuidingNotices({ form, opinion }: { form: FormDetail; opinion: Opinion }) {
@@ -84,7 +84,7 @@ export function OpinionForm({ form, opinion, onChange, onDone }: Props) {
     if (commentError || signatureError) {
       return;
     }
-    if (!(await confirm({ title: `${result} với mẫu này?`, text: nextStep(form, opinion), action: "Gửi ý kiến" }))) {
+    if (!(await confirm({ title: `${result} với biểu mẫu này?`, text: nextStep(form, opinion), action: "Gửi ý kiến" }))) {
       return;
     }
     setSending(true);

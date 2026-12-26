@@ -96,8 +96,8 @@ class Home(BaseModel):
 
 def waiting_card(user: User, period: Period, session: Session) -> Card:
     waiting = FormDB(session).read_waiting(period, user)
-    note = f"lâu nhất từ {waiting[0].submitted_at:%d/%m}" if waiting else "không còn mẫu nào"
-    return Card(label="Mẫu chờ xác nhận", value=len(waiting), note=note, path="/approvals")
+    note = f"lâu nhất từ {waiting[0].submitted_at:%d/%m}" if waiting else "không còn biểu mẫu nào"
+    return Card(label="Biểu mẫu chờ xác nhận", value=len(waiting), note=note, path="/approvals")
 
 
 def guided_card(lecturer: Lecturer, guided: Sequence[Enrollment], session: Session) -> Card:

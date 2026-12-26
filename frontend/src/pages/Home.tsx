@@ -23,7 +23,7 @@ const SHOWN = 5;
 const STAFF: RoleName[] = ["Quản trị", "BCN Khoa", "Thư ký khoa"];
 
 const FORMS: Column<WaitingForm>[] = [
-  { title: "Mẫu", render: (row) => <Cell title={row.name} note={row.student} /> },
+  { title: "Biểu mẫu", render: (row) => <Cell title={row.name} note={row.student} /> },
   { title: "Ngày gửi", align: "center", width: "22%", render: (row) => <span className="tabular-nums">{date(row.submitted_at)}</span> },
   { title: "Cấp đang chờ", align: "center", width: "30%", render: (row) => <StatusTag status={`Chờ ${row.level}`} /> },
 ];
@@ -127,12 +127,12 @@ function WaitingPanel() {
   const forms = useLoad(() => get<WaitingForm[]>("forms/waiting"), []);
   const rows = forms.data ?? [];
   return (
-    <Panel title="Mẫu chờ bạn xác nhận" extra={rows.length > SHOWN && <Button to="/approvals">Xem cả {rows.length} mẫu</Button>} flush>
+    <Panel title="Biểu mẫu chờ bạn xác nhận" extra={rows.length > SHOWN && <Button to="/approvals">Xem cả {rows.length} biểu mẫu</Button>} flush>
       <Table
         columns={FORMS}
         rows={rows.slice(0, SHOWN)}
         loading={forms.loading}
-        empty={forms.error ?? "Không có mẫu nào đang chờ bạn"}
+        empty={forms.error ?? "Không có biểu mẫu nào đang chờ bạn"}
         onOpen={(row) => void navigate(`/approvals/${row.id}`)}
       />
     </Panel>

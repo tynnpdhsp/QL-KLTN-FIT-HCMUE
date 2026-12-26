@@ -100,7 +100,7 @@ class Form(Base):
 
     def check_editable(self) -> None:
         if not self.is_editable():
-            raise Refused("Mẫu này đã được gửi.")
+            raise Refused("Biểu mẫu này đã được gửi.")
 
     def levels(self) -> list[Level]:
         return []
@@ -157,7 +157,7 @@ class Form(Base):
 
     def sign_own(self, forms: FormDB, image: str | None) -> None:
         self.sign(forms, self.author, image)
-        ActivityLog.write(forms.logs, self.author, "Ký mẫu", f"{self.CODE}. {self.label}")
+        ActivityLog.write(forms.logs, self.author, "Ký biểu mẫu", f"{self.CODE}. {self.label}")
 
     def complete(self, forms: FormDB) -> None:
         self.status = FormStatus.DONE
@@ -314,7 +314,7 @@ class ApprovalForm(Form):
 
     def withdraw_refusal(self, forms: FormDB) -> str | None:
         if self.waiting_level is None:
-            return "Mẫu này không còn chờ xác nhận."
+            return "Biểu mẫu này không còn chờ xác nhận."
         if self.answers():
             return f"{self.levels()[0]} đã cho ý kiến nên không rút được."
         return f"{self.LATE} nên không rút được." if self.is_late(forms) else None
@@ -325,7 +325,7 @@ class ApprovalForm(Form):
         if refusal:
             raise Refused(refusal)
         self.status = FormStatus.DRAFT
-        ActivityLog.write(forms.logs, self.author, "Rút mẫu", f"{self.CODE}. {self.label}")
+        ActivityLog.write(forms.logs, self.author, "Rút biểu mẫu", f"{self.CODE}. {self.label}")
         forms.update(self)
 
     def confirm(self, forms: FormDB, person: User, opinion: Opinion) -> None:
@@ -333,7 +333,7 @@ class ApprovalForm(Form):
         forms.lock(self)
         level = self.waiting_level
         if level is None or not self.waits_for(person, forms.users):
-            raise Refused("Mẫu này không còn chờ bạn xác nhận.")
+            raise Refused("Biểu mẫu này không còn chờ bạn xác nhận.")
         comment = (opinion.comment or "").strip() or None
         if not opinion.agree and comment is None:
             raise Invalid("Hãy nhập ý kiến khi không đồng ý.")
@@ -349,7 +349,7 @@ class ApprovalForm(Form):
         forms.add_approval(self, approval)
         parts = (f"{level}: {approval.result}.", approval.opinion, self.note_of(level))
         content = " ".join(filter(None, (f"{self.CODE}. {self.label}.", *parts)))
-        ActivityLog.write(forms.logs, person, "Xác nhận mẫu", content)
+        ActivityLog.write(forms.logs, person, "Xác nhận biểu mẫu", content)
         if opinion.agree:
             self.pass_on(forms, level, person)
         else:
@@ -378,16 +378,16 @@ class ApprovalForm(Form):
             f"đang chờ xác nhận ở cấp {level}. Đề tài: {self.chosen_topic.title}."
         )
         for person in self.approvers(level, forms.users):
-            subject = f"Mẫu chờ xác nhận: {self.label}"
+            subject = f"Biểu mẫu chờ xác nhận: {self.label}"
             self.mail(forms, person, subject, text, f"/approvals/{self.id}")
 
     def next_step(self, approval: Approval) -> str:
         if self.status == FormStatus.DONE:
-            return "Mẫu đã hoàn thành."
+            return "Biểu mẫu đã hoàn thành."
         if self.status == FormStatus.REJECTED:
             return "Bạn sửa rồi gửi lại."
         if approval.result == ApprovalResult.REJECTED:
-            return f"Mẫu trở lại {self.waiting_level}, bạn không phải gửi lại."
+            return f"Biểu mẫu trở lại {self.waiting_level}, bạn không phải gửi lại."
         return f"Cấp tiếp theo là {self.waiting_level}."
 
     def tell_author(self, forms: FormDB, level: Level, approval: Approval) -> None:

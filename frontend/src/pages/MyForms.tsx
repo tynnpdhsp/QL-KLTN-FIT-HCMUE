@@ -15,7 +15,7 @@ function progressOf(form: SentForm): string {
     return `Chờ ${waitingLevel(form)} từ ${dateTime(form.waiting_since)}.`;
   }
   if (form.status === "Nháp") {
-    return "Bạn đã rút mẫu về và chưa gửi lại.";
+    return "Bạn đã rút biểu mẫu về và chưa gửi lại.";
   }
   return form.status === "Không đồng ý" ? "Bạn sửa theo ý kiến rồi gửi lại." : "";
 }
@@ -29,7 +29,7 @@ function Sent({ form }: { form: SentForm }) {
         <div className="flex items-center gap-4 pb-2">
           <StatusTag status={form.status} />
           <Button kind={editable ? "primary" : "default"} to={form.page}>
-            {editable ? "Sửa và gửi lại" : "Mở mẫu"}
+            {editable ? "Sửa và gửi lại" : "Mở biểu mẫu"}
           </Button>
         </div>
       }
@@ -52,15 +52,15 @@ export function MyForms() {
   const note = me.period ? `Năm học ${me.period.year}` : undefined;
 
   if (forms.error || !forms.data) {
-    return <PageState title="Mẫu đã gửi" note={note} error={forms.error} onRetry={forms.reload} />;
+    return <PageState title="Biểu mẫu đã gửi" note={note} error={forms.error} onRetry={forms.reload} />;
   }
   return (
     <>
-      <PageHead title="Mẫu đã gửi" note={note} />
+      <PageHead title="Biểu mẫu đã gửi" note={note} />
       {forms.data.length === 0 ? (
         <Panel>
           <div className="flex flex-col items-center gap-4 py-8 text-center">
-            <p className="text-soft">Bạn chưa gửi mẫu nào.</p>
+            <p className="text-soft">Bạn chưa gửi biểu mẫu nào.</p>
             <Button kind="primary" to="/registration">
               Mở phiếu đăng ký
             </Button>

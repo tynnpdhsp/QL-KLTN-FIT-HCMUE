@@ -74,7 +74,7 @@ export const PAGES: Page[] = [
   { path: "/registration", label: "Phiếu đăng ký", icon: FilePen, group: "Cá nhân", visible: has("SV"), element: <Registration /> },
   { path: "/outline", label: "Đề cương", icon: FileText, group: "Cá nhân", visible: has("SV"), element: <Outline /> },
   { path: "/thesis", label: "Khóa luận", icon: FileUp, group: "Cá nhân", visible: has("SV"), element: <MyThesis /> },
-  { path: "/my-forms", label: "Mẫu đã gửi", icon: ListChecks, group: "Cá nhân", visible: has("SV"), element: <MyForms /> },
+  { path: "/my-forms", label: "Biểu mẫu đã gửi", icon: ListChecks, group: "Cá nhân", visible: has("SV"), element: <MyForms /> },
   { path: "/my-topics", label: "Đề tài của tôi", icon: ClipboardList, group: "Cá nhân", visible: has("GV"), element: <MyTopics /> },
   {
     path: "/topic-reviews",
@@ -86,7 +86,7 @@ export const PAGES: Page[] = [
   },
   {
     path: "/approvals",
-    label: "Xác nhận mẫu",
+    label: "Xác nhận biểu mẫu",
     icon: ClipboardCheck,
     group: "Duyệt và xác nhận",
     visible: has("GV", "Bộ môn", "BCN Khoa"),
