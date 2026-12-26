@@ -50,7 +50,7 @@ def test_real_accounts_and_files_are_never_wiped(url, tmp_path):
         f"Cơ sở dữ liệu đang có tài khoản {ADMIN}, không thuộc dữ liệu mẫu. "
         "Lệnh này xóa hết dữ liệu nên đã dừng, chưa xóa gì.",
     )
-    assert query(url, 'SELECT "email" FROM "Người dùng"') == [ADMIN]
+    assert query(url, "SELECT email FROM users") == [ADMIN]
     assert thesis.exists()
 
 
@@ -67,7 +67,7 @@ def test_sample_data_is_loaded_again_over_itself(url, tmp_path):
     for _ in range(2):
         reply = run("sample", url, tmp_path)
         assert reply.returncode == 0, reply.stderr
-    [count] = query(url, 'SELECT count(*) FROM "Người dùng"')
+    [count] = query(url, "SELECT count(*) FROM users")
     assert count > 40
     kept = run("sample", url, tmp_path, "--if-empty")
     assert (kept.returncode, "giữ nguyên" in kept.stdout) == (0, True)

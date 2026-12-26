@@ -24,19 +24,19 @@ REMARKS = 8
 
 
 class OutlineReview(Form):
-    __tablename__ = "Phiếu nhận xét đề cương"
+    __tablename__ = "outline_reviews"
 
     CODE = "Mẫu 2.2"
     NAME = "Phiếu nhận xét đề cương"
     TITLE = "Phiếu nhận xét đề cương khóa luận tốt nghiệp"
     TEMPLATE = "mau_2_2.docx"
 
-    id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(Form.id), primary_key=True)
-    remarks: Mapped[list[str] | None] = mapped_column("nhận xét về nội dung", TextList)
-    other: Mapped[str | None] = mapped_column("ý kiến khác")
-    title_opinion: Mapped[str | None] = mapped_column("kết luận về tên đề tài")
-    conclusion: Mapped[str | None] = mapped_column("kết luận về nội dung")
-    outline_id: Mapped[int] = mapped_column("mã đề cương", ForeignKey(Outline.id))
+    id: Mapped[int] = mapped_column(ForeignKey(Form.id), primary_key=True)
+    remarks: Mapped[list[str] | None] = mapped_column(TextList)
+    other: Mapped[str | None]
+    title_opinion: Mapped[str | None]
+    conclusion: Mapped[str | None]
+    outline_id: Mapped[int] = mapped_column(ForeignKey(Outline.id))
     outline: Mapped[Outline] = relationship(foreign_keys=[outline_id])
 
     __mapper_args__ = {

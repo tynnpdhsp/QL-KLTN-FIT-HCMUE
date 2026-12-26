@@ -18,13 +18,13 @@ if TYPE_CHECKING:
 
 
 class Supervisor(Base):
-    __tablename__ = "Người hướng dẫn"
+    __tablename__ = "supervisors"
 
-    id: Mapped[int] = mapped_column("mã người hướng dẫn", primary_key=True)
-    role: Mapped[str] = mapped_column("vai trò hướng dẫn", String(20))
-    paid: Mapped[bool | None] = mapped_column("hưởng thù lao")
-    enrollment_id: Mapped[int] = mapped_column("mã SV của đợt", ForeignKey(Enrollment.id))
-    lecturer_id: Mapped[int] = mapped_column("mã GV", ForeignKey(Lecturer.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    role: Mapped[str] = mapped_column(String(20))
+    paid: Mapped[bool | None]
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey(Enrollment.id))
+    lecturer_id: Mapped[int] = mapped_column(ForeignKey(Lecturer.id))
     enrollment: Mapped[Enrollment] = relationship()
     lecturer: Mapped[Lecturer] = relationship()
 

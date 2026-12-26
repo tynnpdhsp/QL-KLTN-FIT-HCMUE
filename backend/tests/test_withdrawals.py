@@ -147,7 +147,7 @@ def test_withdrawing_while_the_supervisor_answers(race, ink):
         form_id = form_of(session, "sv04").id
     student, lecturer = race.sign_in("sv04"), race.sign_in("gv01")
     replies = race.collide(
-        f'SELECT 1 FROM "Mẫu" WHERE "mã mẫu" = {form_id} FOR UPDATE',
+        f"SELECT 1 FROM forms WHERE id = {form_id} FOR UPDATE",
         lambda: withdraw(student, form_id),
         lambda: confirm(lecturer, form_id, ink),
     )

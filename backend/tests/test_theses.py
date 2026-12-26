@@ -179,7 +179,7 @@ def test_two_clicks_make_one_thesis(race, files):
     with race.sessions.begin() as session:
         enrollment_id = enrollment_of(session, "sv12").id
     client = race.sign_in("sv12")
-    lock = f'SELECT 1 FROM "SV của đợt" WHERE "mã SV của đợt" = {enrollment_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM enrollments WHERE id = {enrollment_id} FOR UPDATE"
     replies = race.collide(lock, *[lambda: client.post(MINE, files=files)] * 2)
     assert [reply.status_code for reply in replies] == [200, 200]
     with race.sessions.begin() as session:
@@ -265,7 +265,7 @@ def test_student_replaces_the_file_while_the_admin_saves(race, files, sample_fil
         thesis_id, enrollment_id = thesis.id, thesis.enrollment_id
         seen = thesis.submitted_at.isoformat()
     student, admin = race.sign_in("sv14"), race.sign_in("quantri")
-    lock = f'SELECT 1 FROM "SV của đợt" WHERE "mã SV của đợt" = {enrollment_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM enrollments WHERE id = {enrollment_id} FOR UPDATE"
     sent, saved = race.collide(
         lock,
         lambda: student.post(MINE, files=files),

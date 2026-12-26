@@ -294,7 +294,7 @@ def test_review_signed_twice_at_once_stays_single(race, ink):
     with race.sessions() as session:
         path, outline_id = path_of(session), outline_of(session, "sv10").id
     writer = race.sign_in("gv03")
-    lock = f'SELECT 1 FROM "Mẫu" WHERE "mã mẫu" = {outline_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM forms WHERE id = {outline_id} FOR UPDATE"
     send = lambda: writer.post(f"{path}/sign", json={**OPINION, "signature": ink})  # noqa: E731
     assert [reply.status_code for reply in race.collide(lock, send, send)] == [200, 200]
     with race.sessions() as session:
@@ -307,7 +307,7 @@ def test_review_never_slips_in_after_the_chair_agrees(race, ink):
         path, outline = path_of(session, "sv11"), outline_of(session, "sv11")
         outline_id, minutes_id = outline.id, outline.minutes[0].id
     writer, chair = race.sign_in("gv03"), race.sign_in("bm02")
-    lock = f'SELECT 1 FROM "Mẫu" WHERE "mã mẫu" = {outline_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM forms WHERE id = {outline_id} FOR UPDATE"
     changed = {**OPINION, "title_opinion": "Sửa lúc Chủ tịch đang ký.", "signature": ink}
     signed, agreed = race.collide(
         lock,

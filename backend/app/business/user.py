@@ -90,33 +90,31 @@ def pick(kind: type[StrEnum], text: str | None, label: str) -> str | None:
 
 
 class Role(Base):
-    __tablename__ = "Vai trò"
+    __tablename__ = "roles"
 
-    id: Mapped[int] = mapped_column("mã vai trò", primary_key=True)
-    name: Mapped[str] = mapped_column("tên vai trò", String(50))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50))
 
 
 user_roles = Table(
-    "Vai trò của người dùng",
+    "user_roles",
     Base.metadata,
-    Column("mã người dùng", ForeignKey("Người dùng.mã người dùng"), primary_key=True),
-    Column("mã vai trò", ForeignKey("Vai trò.mã vai trò"), primary_key=True),
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+    Column("role_id", ForeignKey("roles.id"), primary_key=True),
 )
 
 
 class User(Base):
-    __tablename__ = "Người dùng"
+    __tablename__ = "users"
 
-    id: Mapped[int] = mapped_column("mã người dùng", primary_key=True)
-    name: Mapped[str] = mapped_column("họ tên", String(100))
-    email: Mapped[str] = mapped_column("email", String(255))
-    phone: Mapped[str | None] = mapped_column("điện thoại", String(20))
-    address: Mapped[str | None] = mapped_column("địa chỉ liên lạc", String(255))
-    password_hash: Mapped[str] = mapped_column("mật khẩu đã băm", String(255))
-    status: Mapped[str] = mapped_column("trạng thái", String(30))
-    kind = column_property(
-        kind_of("mã người dùng", id, {"SV": "student", "GV": "lecturer"}, "user")
-    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(255))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    address: Mapped[str | None] = mapped_column(String(255))
+    password_hash: Mapped[str] = mapped_column(String(255))
+    status: Mapped[str] = mapped_column(String(30))
+    kind = column_property(kind_of(id, {"students": "student", "lecturers": "lecturer"}, "user"))
     roles: Mapped[list[Role]] = relationship(secondary=user_roles, order_by=Role.id)
 
     __mapper_args__ = {"polymorphic_on": "kind", "polymorphic_identity": "user"}
@@ -314,35 +312,35 @@ class Category:
 
 
 class Major(Category, Base):
-    __tablename__ = "Ngành"
+    __tablename__ = "majors"
 
     LABEL = "ngành"
 
-    id: Mapped[int] = mapped_column("mã ngành", primary_key=True)
-    name: Mapped[str] = mapped_column("tên ngành", String(100))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
 
 
 class Department(Category, Base):
-    __tablename__ = "Bộ môn"
+    __tablename__ = "departments"
 
     LABEL = "bộ môn"
     LIMIT = 150
 
-    id: Mapped[int] = mapped_column("mã bộ môn", primary_key=True)
-    name: Mapped[str] = mapped_column("tên bộ môn", String(150))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(150))
 
 
 class Student(User):
-    __tablename__ = "SV"
+    __tablename__ = "students"
 
-    id: Mapped[int] = mapped_column("mã người dùng", ForeignKey(User.id), primary_key=True)
-    code: Mapped[str] = mapped_column("mã số", String(20))
-    birthday: Mapped[date | None] = mapped_column("ngày sinh")
-    birthplace: Mapped[str | None] = mapped_column("nơi sinh", String(100))
-    course: Mapped[str] = mapped_column("khóa", String(10))
-    class_name: Mapped[str] = mapped_column("lớp", String(20))
-    program: Mapped[str] = mapped_column("hệ đào tạo", String(50))
-    major_id: Mapped[int] = mapped_column("mã ngành", ForeignKey(Major.id))
+    id: Mapped[int] = mapped_column(ForeignKey(User.id), primary_key=True)
+    code: Mapped[str] = mapped_column(String(20))
+    birthday: Mapped[date | None]
+    birthplace: Mapped[str | None] = mapped_column(String(100))
+    course: Mapped[str] = mapped_column(String(10))
+    class_name: Mapped[str] = mapped_column(String(20))
+    program: Mapped[str] = mapped_column(String(50))
+    major_id: Mapped[int] = mapped_column(ForeignKey(Major.id))
     major: Mapped[Major] = relationship()
 
     __mapper_args__ = {"polymorphic_identity": "student"}
@@ -379,13 +377,13 @@ class Student(User):
 
 
 class Lecturer(User):
-    __tablename__ = "GV"
+    __tablename__ = "lecturers"
 
-    id: Mapped[int] = mapped_column("mã người dùng", ForeignKey(User.id), primary_key=True)
-    title: Mapped[str | None] = mapped_column("học hàm", String(30))
-    degree: Mapped[str | None] = mapped_column("học vị", String(30))
-    workplace: Mapped[str | None] = mapped_column("đơn vị công tác", String(255))
-    department_id: Mapped[int | None] = mapped_column("mã bộ môn", ForeignKey(Department.id))
+    id: Mapped[int] = mapped_column(ForeignKey(User.id), primary_key=True)
+    title: Mapped[str | None] = mapped_column(String(30))
+    degree: Mapped[str | None] = mapped_column(String(30))
+    workplace: Mapped[str | None] = mapped_column(String(255))
+    department_id: Mapped[int | None] = mapped_column(ForeignKey(Department.id))
     department: Mapped[Department | None] = relationship()
 
     __mapper_args__ = {"polymorphic_identity": "lecturer"}

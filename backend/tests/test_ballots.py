@@ -299,7 +299,7 @@ def test_first_saves_at_once_keep_three_ballots(race):
         bodies = [body_of(session, 8, 8, 8), body_of(session, 9, 9, 9)]
     secretary = race.sign_in("gv05")
     replies = race.collide(
-        'LOCK TABLE "Biên bản kiểm phiếu" IN SHARE MODE',
+        "LOCK TABLE ballot_minutes IN SHARE MODE",
         *(lambda b=body: secretary.put(path, json=b) for body in bodies),
     )
     assert [reply.status_code for reply in replies] == [200, 200]

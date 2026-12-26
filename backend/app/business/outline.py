@@ -36,7 +36,7 @@ BOTH_FILES = "Hãy tải lên đủ tệp .docx và tệp .pdf."
 
 
 class Outline(ApprovalForm):
-    __tablename__ = "Đề cương"
+    __tablename__ = "outlines"
 
     CODE = "Mẫu 2.1"
     NAME = "Đề cương"
@@ -45,14 +45,14 @@ class Outline(ApprovalForm):
     DEADLINE = DeadlineName.OUTLINE
     LATE = "Đã qua hạn nộp đề cương"
 
-    id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
-    docx: Mapped[str | None] = mapped_column("tệp .docx", String(500))
-    pdf: Mapped[str | None] = mapped_column("tệp .pdf", String(500))
-    revised_docx: Mapped[str | None] = mapped_column("tệp .docx đã chỉnh sửa", String(500))
-    revised_pdf: Mapped[str | None] = mapped_column("tệp .pdf đã chỉnh sửa", String(500))
-    weeks: Mapped[int | None] = mapped_column("số tuần thực hiện")
-    enrollment_id: Mapped[int] = mapped_column("mã SV của đợt", ForeignKey(Enrollment.id))
-    council_id: Mapped[int | None] = mapped_column("mã hội đồng", ForeignKey(OutlineCouncil.id))
+    id: Mapped[int] = mapped_column(ForeignKey(ApprovalForm.id), primary_key=True)
+    docx: Mapped[str | None] = mapped_column(String(500))
+    pdf: Mapped[str | None] = mapped_column(String(500))
+    revised_docx: Mapped[str | None] = mapped_column(String(500))
+    revised_pdf: Mapped[str | None] = mapped_column(String(500))
+    weeks: Mapped[int | None]
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey(Enrollment.id))
+    council_id: Mapped[int | None] = mapped_column(ForeignKey(OutlineCouncil.id))
     enrollment: Mapped[Enrollment] = relationship()
     council: Mapped[OutlineCouncil | None] = relationship()
     tasks: Mapped[list[PlannedTask]] = relationship(
@@ -244,31 +244,31 @@ class Outline(ApprovalForm):
 
 
 class PlannedTask(Base):
-    __tablename__ = "Công việc dự kiến"
+    __tablename__ = "planned_tasks"
 
-    id: Mapped[int] = mapped_column("mã công việc", primary_key=True)
-    week: Mapped[str] = mapped_column("tuần", String(20))
-    task: Mapped[str] = mapped_column("công việc")
-    note: Mapped[str | None] = mapped_column("ghi chú")
-    outline_id: Mapped[int] = mapped_column("mã đề cương", ForeignKey(Outline.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    week: Mapped[str] = mapped_column(String(20))
+    task: Mapped[str]
+    note: Mapped[str | None]
+    outline_id: Mapped[int] = mapped_column(ForeignKey(Outline.id))
     outline: Mapped[Outline] = relationship(back_populates="tasks")
 
 
 class OutlineMinutes(Minutes, ApprovalForm):
-    __tablename__ = "Biên bản thông qua đề cương"
+    __tablename__ = "outline_minutes"
 
     CODE = "Mẫu 2.3"
     NAME = "Biên bản thông qua đề cương"
     TITLE = "Biên bản thông qua đề cương khóa luận tốt nghiệp"
     TEMPLATE = "mau_2_3.docx"
 
-    id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
-    progress: Mapped[str | None] = mapped_column("tiến trình họp")
-    title_opinion: Mapped[str | None] = mapped_column("kết luận về tên đề tài")
-    content_opinion: Mapped[str | None] = mapped_column("kết luận về nội dung")
-    conclusion: Mapped[str | None] = mapped_column("kết luận", String(100))
-    allow_resubmit: Mapped[bool | None] = mapped_column("cho nộp lại")
-    outline_id: Mapped[int] = mapped_column("mã đề cương", ForeignKey(Outline.id))
+    id: Mapped[int] = mapped_column(ForeignKey(ApprovalForm.id), primary_key=True)
+    progress: Mapped[str | None]
+    title_opinion: Mapped[str | None]
+    content_opinion: Mapped[str | None]
+    conclusion: Mapped[str | None] = mapped_column(String(100))
+    allow_resubmit: Mapped[bool | None]
+    outline_id: Mapped[int] = mapped_column(ForeignKey(Outline.id))
     outline: Mapped[Outline] = relationship(foreign_keys=[outline_id])
 
     __mapper_args__ = {

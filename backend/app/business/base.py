@@ -20,12 +20,10 @@ class TextList(TypeDecorator[list[str]]):
         return None if value is None else json.loads(value)
 
 
-def kind_of(
-    key: str, own: MappedColumn[int], children: Mapping[str, str], default: str
-) -> Case[str]:
+def kind_of(own: MappedColumn[int], children: Mapping[str, str], default: str) -> Case[str]:
     whens = []
     for name, kind in children.items():
-        child = table(name, column(key))
-        found = exists(select(1).select_from(child).where(child.c[key] == own.column))
+        child = table(name, column("id"))
+        found = exists(select(1).select_from(child).where(child.c.id == own.column))
         whens.append((found, kind))
     return case(*whens, else_=default)

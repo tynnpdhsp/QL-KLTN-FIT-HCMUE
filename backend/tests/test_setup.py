@@ -18,13 +18,12 @@ from tests.test_rosters import LECTURER_COLUMNS as GV_COLUMNS
 from tests.test_users import save
 
 SETUP_DATABASE = "kltn_setup"
-TABLES = ("Người dùng", "Vai trò", "Ngành", "Bộ môn", "Đợt khóa luận", "Mức quy định")
+TABLES = ("users", "roles", "majors", "departments", "periods", "regulations")
 
 
 @pytest.fixture
 def empty(session):
-    names = ", ".join(f'"{name}"' for name in TABLES)
-    session.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+    session.execute(text(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE"))
     session.expire_all()
     return session
 

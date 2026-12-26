@@ -1,3 +1,3 @@
-CREATE UNIQUE INDEX "một đợt mỗi năm học" ON "Đợt khóa luận" ("năm học");
-CREATE UNIQUE INDEX "một tài khoản mỗi email" ON "Người dùng" (lower("email"));
-CREATE UNIQUE INDEX "một SV mỗi mã số" ON "SV" ("mã số");
+CREATE UNIQUE INDEX one_period_per_year ON periods (year);
+CREATE UNIQUE INDEX one_account_per_email ON users (lower(email));
+CREATE UNIQUE INDEX one_student_per_code ON students (code);

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from app.data.council import CouncilDB
     from app.data.form import FormDB
 
-KINDS = {"Hội đồng thông qua đề cương": "outline", "Hội đồng chấm": "grading"}
+KINDS = {"outline_councils": "outline", "grading_councils": "grading"}
 DUTIES = list(Duty)
 MIN_MEMBERS = 3
 
@@ -39,16 +39,16 @@ def name_seats(seats: Iterable[Seat | CouncilMember]) -> str:
 
 
 class Council(Base):
-    __tablename__ = "Hội đồng"
+    __tablename__ = "councils"
 
     NAME = ""
     WORK = ""
 
-    id: Mapped[int] = mapped_column("mã hội đồng", primary_key=True)
-    meets_at: Mapped[datetime | None] = mapped_column("thời gian họp")
-    place: Mapped[str | None] = mapped_column("địa điểm họp", String(255))
-    period_id: Mapped[int] = mapped_column("mã đợt khóa luận", ForeignKey(Period.id))
-    kind = column_property(kind_of("mã hội đồng", id, KINDS, "council"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    meets_at: Mapped[datetime | None]
+    place: Mapped[str | None] = mapped_column(String(255))
+    period_id: Mapped[int] = mapped_column(ForeignKey(Period.id))
+    kind = column_property(kind_of(id, KINDS, "council"))
     period: Mapped[Period] = relationship()
     members: Mapped[list[CouncilMember]] = relationship(
         back_populates="council", order_by="CouncilMember.id", cascade="all, delete-orphan"
@@ -126,12 +126,12 @@ class Council(Base):
 
 
 class OutlineCouncil(Council):
-    __tablename__ = "Hội đồng thông qua đề cương"
+    __tablename__ = "outline_councils"
 
     NAME = "Hội đồng thông qua đề cương"
     WORK = "xét đề cương"
 
-    id: Mapped[int] = mapped_column("mã hội đồng", ForeignKey(Council.id), primary_key=True)
+    id: Mapped[int] = mapped_column(ForeignKey(Council.id), primary_key=True)
     outlines: Mapped[list[Outline]] = relationship("Outline", viewonly=True, order_by="Outline.id")
 
     __mapper_args__ = {"polymorphic_identity": "outline"}
@@ -235,13 +235,13 @@ class OutlineCouncil(Council):
 
 
 class GradingCouncil(Council):
-    __tablename__ = "Hội đồng chấm"
+    __tablename__ = "grading_councils"
 
     NAME = "Hội đồng chấm"
     WORK = "chấm khóa luận"
 
-    id: Mapped[int] = mapped_column("mã hội đồng", ForeignKey(Council.id), primary_key=True)
-    thesis_id: Mapped[int] = mapped_column("mã khóa luận", ForeignKey(Thesis.id))
+    id: Mapped[int] = mapped_column(ForeignKey(Council.id), primary_key=True)
+    thesis_id: Mapped[int] = mapped_column(ForeignKey(Thesis.id))
     thesis: Mapped[Thesis] = relationship()
 
     __mapper_args__ = {"polymorphic_identity": "grading"}
@@ -262,12 +262,12 @@ class GradingCouncil(Council):
 
 
 class CouncilMember(Base):
-    __tablename__ = "Thành viên hội đồng"
+    __tablename__ = "council_members"
 
-    id: Mapped[int] = mapped_column("mã thành viên hội đồng", primary_key=True)
-    duty: Mapped[str] = mapped_column("nhiệm vụ", String(30))
-    ballot_duty: Mapped[str | None] = mapped_column("nhiệm vụ trong ban kiểm phiếu", String(30))
-    council_id: Mapped[int] = mapped_column("mã hội đồng", ForeignKey(Council.id))
-    lecturer_id: Mapped[int] = mapped_column("mã GV", ForeignKey(Lecturer.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    duty: Mapped[str] = mapped_column(String(30))
+    ballot_duty: Mapped[str | None] = mapped_column(String(30))
+    council_id: Mapped[int] = mapped_column(ForeignKey(Council.id))
+    lecturer_id: Mapped[int] = mapped_column(ForeignKey(Lecturer.id))
     council: Mapped[Council] = relationship(back_populates="members")
     lecturer: Mapped[Lecturer] = relationship()

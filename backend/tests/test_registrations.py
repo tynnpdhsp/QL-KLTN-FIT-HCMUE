@@ -198,7 +198,7 @@ def test_two_students_sending_for_one_topic(race, sample_file, ink):
     for client in clients:
         assert client.post("/api/registrations", json={"topic_id": topic_id}).status_code == 201
         assert attach(client, sample_file("bang_diem.pdf")).status_code == 200
-    lock = f'SELECT 1 FROM "Đề tài" WHERE "mã đề tài" = {topic_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM topics WHERE id = {topic_id} FOR UPDATE"
     replies = race.collide(
         lock,
         *(lambda c=client: c.post(f"{MINE}/submit", json={"signature": ink}) for client in clients),
@@ -214,7 +214,7 @@ def test_topic_withdrawn_while_a_student_sends(race, sample_file, ink):
     student, lecturer = race.sign_in("sv01"), race.sign_in("gv02")
     student.post("/api/registrations", json={"topic_id": topic_id})
     attach(student, sample_file("bang_diem.pdf"))
-    lock = f'SELECT 1 FROM "Đề tài" WHERE "mã đề tài" = {topic_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM topics WHERE id = {topic_id} FOR UPDATE"
     replies = race.collide(
         lock,
         lambda: student.post(f"{MINE}/submit", json={"signature": ink}),

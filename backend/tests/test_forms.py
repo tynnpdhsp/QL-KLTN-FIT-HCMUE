@@ -322,7 +322,7 @@ def test_two_deans_confirming_at_once(race, ink):
         session.scalars(select(User).where(User.email == "thukykhoa@fit.test")).one().roles = [dean]
     clients = [race.sign_in("bcnkhoa"), race.sign_in("thukykhoa")]
     replies = race.collide(
-        f'SELECT 1 FROM "Mẫu" WHERE "mã mẫu" = {form_id} FOR UPDATE',
+        f"SELECT 1 FROM forms WHERE id = {form_id} FOR UPDATE",
         *(lambda c=client: confirm(c, form_id, ink) for client in clients),
     )
     assert sorted(reply.status_code for reply in replies) == [200, 409]

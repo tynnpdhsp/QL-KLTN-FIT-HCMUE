@@ -48,15 +48,15 @@ def show(at: datetime) -> str:
 
 
 class Period(Base):
-    __tablename__ = "Đợt khóa luận"
+    __tablename__ = "periods"
 
-    id: Mapped[int] = mapped_column("mã đợt khóa luận", primary_key=True)
-    year: Mapped[str] = mapped_column("năm học", String(20))
-    extension_months: Mapped[int | None] = mapped_column("số tháng gia hạn")
-    extension_until: Mapped[date | None] = mapped_column("ngày kết thúc gia hạn")
-    remind_days: Mapped[int | None] = mapped_column("số ngày nhắc trước hạn")
-    max_file_mb: Mapped[int | None] = mapped_column("dung lượng tệp tối đa")
-    ended_on: Mapped[date | None] = mapped_column("ngày kết thúc")
+    id: Mapped[int] = mapped_column(primary_key=True)
+    year: Mapped[str] = mapped_column(String(20))
+    extension_months: Mapped[int | None]
+    extension_until: Mapped[date | None]
+    remind_days: Mapped[int | None]
+    max_file_mb: Mapped[int | None]
+    ended_on: Mapped[date | None]
     rounds: Mapped[list[Round]] = relationship(back_populates="period", order_by="Round.number")
     deadlines: Mapped[list[Deadline]] = relationship(
         back_populates="period", order_by="Deadline.id"
@@ -148,11 +148,11 @@ class Period(Base):
 
 
 class Round(Base):
-    __tablename__ = "Đợt báo cáo"
+    __tablename__ = "rounds"
 
-    id: Mapped[int] = mapped_column("mã đợt báo cáo", primary_key=True)
-    number: Mapped[int] = mapped_column("số thứ tự")
-    period_id: Mapped[int] = mapped_column("mã đợt khóa luận", ForeignKey(Period.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    number: Mapped[int]
+    period_id: Mapped[int] = mapped_column(ForeignKey(Period.id))
     period: Mapped[Period] = relationship(back_populates="rounds")
 
     def paid_limit(self, regulations: RegulationDB) -> int:
@@ -180,14 +180,14 @@ class Round(Base):
 
 
 class Deadline(Base):
-    __tablename__ = "Lần nộp"
+    __tablename__ = "deadlines"
 
-    id: Mapped[int] = mapped_column("mã lần nộp", primary_key=True)
-    name: Mapped[str] = mapped_column("tên lần nộp", String(100))
-    due_at: Mapped[datetime | None] = mapped_column("hạn nộp")
-    required: Mapped[bool] = mapped_column("tính bắt buộc")
-    period_id: Mapped[int] = mapped_column("mã đợt khóa luận", ForeignKey(Period.id))
-    round_id: Mapped[int | None] = mapped_column("mã đợt báo cáo", ForeignKey(Round.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    due_at: Mapped[datetime | None]
+    required: Mapped[bool]
+    period_id: Mapped[int] = mapped_column(ForeignKey(Period.id))
+    round_id: Mapped[int | None] = mapped_column(ForeignKey(Round.id))
     period: Mapped[Period] = relationship(back_populates="deadlines")
     round: Mapped[Round | None] = relationship()
 
@@ -237,12 +237,12 @@ class Deadline(Base):
 
 
 class Enrollment(Base):
-    __tablename__ = "SV của đợt"
+    __tablename__ = "enrollments"
 
-    id: Mapped[int] = mapped_column("mã SV của đợt", primary_key=True)
-    student_id: Mapped[int] = mapped_column("mã SV", ForeignKey(Student.id))
-    period_id: Mapped[int] = mapped_column("mã đợt khóa luận", ForeignKey(Period.id))
-    round_id: Mapped[int | None] = mapped_column("mã đợt báo cáo", ForeignKey(Round.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey(Student.id))
+    period_id: Mapped[int] = mapped_column(ForeignKey(Period.id))
+    round_id: Mapped[int | None] = mapped_column(ForeignKey(Round.id))
     student: Mapped[Student] = relationship()
     period: Mapped[Period] = relationship()
     round: Mapped[Round | None] = relationship()

@@ -165,7 +165,7 @@ npm run build
 ## Cấu trúc
 
 ```
-database/     cấu trúc cơ sở dữ liệu và các ràng buộc
+database/     cấu trúc cơ sở dữ liệu, các ràng buộc, tên tiếng Việt của bảng và cột
 backend/
   app/api/             đường dẫn API
   app/business/        lớp nghiệp vụ
@@ -185,4 +185,5 @@ frontend/src/
 - **`Cannot connect to the Docker daemon`**: mở Docker Desktop, chờ chạy xong rồi gõ lại lệnh.
 - **`connection refused` ở cổng 5434**: cơ sở dữ liệu chưa bật. Chạy `docker compose up -d`.
 - **Cổng 5173 hoặc 8000 đang bận**: tắt chương trình đang dùng cổng đó.
+- **`relation "users" does not exist`**, hoặc lệnh nạp dữ liệu mẫu dừng lại vì gặp bảng có tên tiếng Việt: cơ sở dữ liệu được tạo từ bản cũ. Xóa bằng `docker compose down -v`, bật lại rồi nạp dữ liệu mẫu. Nếu chạy bằng `compose.app.yaml` thì thêm `-f compose.app.yaml` vào lệnh xóa.
 - **Không cài được Docker**: cài PostgreSQL 16, tạo một cơ sở dữ liệu trống rồi sửa `DATABASE_URL` trong `.env`. Để trống `SMTP_HOST` thì hệ thống chỉ ghi email vào cơ sở dữ liệu, không gửi đi.

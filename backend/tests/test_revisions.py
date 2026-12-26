@@ -293,7 +293,7 @@ def test_revision_sent_twice_at_once_opens_one_hearing(race, revised):
     student = race.sign_in("sv26")
     with race.sessions() as session:
         outline_id = outline_of(session, "sv26").id
-    lock = f'SELECT 1 FROM "Mẫu" WHERE "mã mẫu" = {outline_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM forms WHERE id = {outline_id} FOR UPDATE"
     send = lambda: submit(student, *revised)  # noqa: E731
     assert [reply.status_code for reply in race.collide(lock, send, send)] == [200, 200]
     with race.sessions() as session:

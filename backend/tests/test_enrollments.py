@@ -137,7 +137,7 @@ def test_removal_waits_for_a_form_being_sent(race, sample_file, ink):
     with race.sessions() as session:
         path, own = path_of(PeriodDB(session).current()), id_of(session, "sv03")
     replies = race.collide(
-        'SELECT 1 FROM "Mẫu" FOR UPDATE',
+        "SELECT 1 FROM forms FOR UPDATE",
         lambda: student.post("/api/registrations/mine/submit", json={"signature": ink}),
         lambda: admin.delete(f"{path}/{own}"),
     )

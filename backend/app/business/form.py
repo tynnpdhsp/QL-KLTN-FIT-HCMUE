@@ -41,12 +41,12 @@ if TYPE_CHECKING:
     from app.data.user import UserDB
 
 KINDS = {
-    "Phiếu đăng ký đề tài": "registration",
-    "Đề cương": "outline",
-    "Biên bản thông qua đề cương": "outline_minutes",
-    "Biên bản kiểm phiếu": "ballot_minutes",
+    "registrations": "registration",
+    "outlines": "outline",
+    "outline_minutes": "outline_minutes",
+    "ballot_minutes": "ballot_minutes",
 }
-REMARK_KINDS = {"Phiếu nhận xét đề cương": "outline_review"}
+REMARK_KINDS = {"outline_reviews": "outline_review"}
 
 
 @dataclass(frozen=True)
@@ -59,19 +59,19 @@ class Opinion:
 
 
 class Form(Base):
-    __tablename__ = "Mẫu"
+    __tablename__ = "forms"
 
     CODE = ""
     NAME = ""
     TITLE = ""
     TEMPLATE = ""
 
-    id: Mapped[int] = mapped_column("mã mẫu", primary_key=True)
-    created_on: Mapped[date] = mapped_column("ngày lập")
-    status: Mapped[str] = mapped_column("trạng thái", String(30))
-    completed_file: Mapped[str | None] = mapped_column("tệp lúc hoàn thành", String(500))
-    author_id: Mapped[int] = mapped_column("mã người lập", ForeignKey(User.id))
-    kind = column_property(kind_of("mã mẫu", id, KINDS | REMARK_KINDS, "form"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    created_on: Mapped[date]
+    status: Mapped[str] = mapped_column(String(30))
+    completed_file: Mapped[str | None] = mapped_column(String(500))
+    author_id: Mapped[int] = mapped_column(ForeignKey(User.id))
+    kind = column_property(kind_of(id, KINDS | REMARK_KINDS, "form"))
     author: Mapped[User] = relationship()
     signatures: Mapped[list[Signature]] = relationship(
         back_populates="form", order_by="Signature.signed_at"
@@ -173,13 +173,13 @@ class Form(Base):
 
 
 class ApprovalForm(Form):
-    __tablename__ = "Mẫu cần xác nhận"
+    __tablename__ = "approval_forms"
 
     DEADLINE: ClassVar[DeadlineName | None] = None
     LATE = ""
 
-    id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(Form.id), primary_key=True)
-    approval_kind = column_property(kind_of("mã mẫu", id, KINDS, "approval_form"))
+    id: Mapped[int] = mapped_column(ForeignKey(Form.id), primary_key=True)
+    approval_kind = column_property(kind_of(id, KINDS, "approval_form"))
     approvals: Mapped[list[Approval]] = relationship(back_populates="form", order_by="Approval.at")
 
     __mapper_args__ = {"polymorphic_on": "approval_kind", "polymorphic_identity": "approval_form"}
@@ -429,15 +429,15 @@ class Minutes:
 
 
 class Approval(Base):
-    __tablename__ = "Xác nhận"
+    __tablename__ = "approvals"
 
-    id: Mapped[int] = mapped_column("mã xác nhận", primary_key=True)
-    level: Mapped[int] = mapped_column("cấp")
-    result: Mapped[str] = mapped_column("kết quả", String(20))
-    comment: Mapped[str | None] = mapped_column("ý kiến")
-    at: Mapped[datetime] = mapped_column("thời điểm")
-    form_id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id))
-    person_id: Mapped[int] = mapped_column("mã người xác nhận", ForeignKey(User.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    level: Mapped[int]
+    result: Mapped[str] = mapped_column(String(20))
+    comment: Mapped[str | None]
+    at: Mapped[datetime]
+    form_id: Mapped[int] = mapped_column(ForeignKey(ApprovalForm.id))
+    person_id: Mapped[int] = mapped_column(ForeignKey(User.id))
     form: Mapped[ApprovalForm] = relationship(back_populates="approvals")
     person: Mapped[User] = relationship()
 
@@ -447,12 +447,12 @@ class Approval(Base):
 
 
 class Signature(Base):
-    __tablename__ = "Chữ ký"
+    __tablename__ = "signatures"
 
-    id: Mapped[int] = mapped_column("mã chữ ký", primary_key=True)
-    image: Mapped[str] = mapped_column("ảnh chữ ký", String(500))
-    signed_at: Mapped[datetime] = mapped_column("thời điểm ký")
-    form_id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(Form.id))
-    person_id: Mapped[int] = mapped_column("mã người ký", ForeignKey(User.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    image: Mapped[str] = mapped_column(String(500))
+    signed_at: Mapped[datetime]
+    form_id: Mapped[int] = mapped_column(ForeignKey(Form.id))
+    person_id: Mapped[int] = mapped_column(ForeignKey(User.id))
     form: Mapped[Form] = relationship(back_populates="signatures")
     person: Mapped[User] = relationship()

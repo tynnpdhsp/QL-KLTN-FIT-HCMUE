@@ -35,20 +35,20 @@ MAX_BALLOTS = 99
 
 
 class BallotMinutes(Minutes, ApprovalForm):
-    __tablename__ = "Biên bản kiểm phiếu"
+    __tablename__ = "ballot_minutes"
 
     CODE = "Mẫu 7.1"
     NAME = "Biên bản kiểm phiếu"
     TITLE = "Biên bản kiểm phiếu hội đồng chấm khóa luận tốt nghiệp"
     TEMPLATE = "mau_7_1.docx"
 
-    id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
-    issued: Mapped[int | None] = mapped_column("số phiếu đã phát")
-    unused: Mapped[int | None] = mapped_column("số phiếu không dùng")
-    valid_count: Mapped[int | None] = mapped_column("số phiếu hợp lệ")
-    invalid_count: Mapped[int | None] = mapped_column("số phiếu không hợp lệ")
-    average: Mapped[Decimal | None] = mapped_column("điểm trung bình", Numeric(3, 1))
-    council_id: Mapped[int] = mapped_column("mã hội đồng chấm", ForeignKey(GradingCouncil.id))
+    id: Mapped[int] = mapped_column(ForeignKey(ApprovalForm.id), primary_key=True)
+    issued: Mapped[int | None]
+    unused: Mapped[int | None]
+    valid_count: Mapped[int | None]
+    invalid_count: Mapped[int | None]
+    average: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
+    council_id: Mapped[int] = mapped_column(ForeignKey(GradingCouncil.id))
     council: Mapped[GradingCouncil] = relationship()
     ballots: Mapped[list[Ballot]] = relationship(
         back_populates="minutes", order_by="Ballot.id", cascade="all, delete-orphan"
@@ -162,13 +162,13 @@ class BallotMinutes(Minutes, ApprovalForm):
 
 
 class Ballot(Base):
-    __tablename__ = "Phiếu chấm"
+    __tablename__ = "ballots"
 
-    id: Mapped[int] = mapped_column("mã phiếu chấm", primary_key=True)
-    score: Mapped[Decimal | None] = mapped_column("điểm", Numeric(3, 1))
-    valid: Mapped[bool] = mapped_column("tính hợp lệ")
-    minutes_id: Mapped[int] = mapped_column("mã biên bản kiểm phiếu", ForeignKey(BallotMinutes.id))
-    member_id: Mapped[int] = mapped_column("mã thành viên hội đồng", ForeignKey(CouncilMember.id))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    score: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
+    valid: Mapped[bool]
+    minutes_id: Mapped[int] = mapped_column(ForeignKey(BallotMinutes.id))
+    member_id: Mapped[int] = mapped_column(ForeignKey(CouncilMember.id))
     minutes: Mapped[BallotMinutes] = relationship(back_populates="ballots")
     member: Mapped[CouncilMember] = relationship()
 

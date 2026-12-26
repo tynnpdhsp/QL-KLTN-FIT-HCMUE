@@ -15,18 +15,18 @@ if TYPE_CHECKING:
     from app.business.user import User
     from app.data.log import ActivityLogDB, EmailDB
 
-PERSON = "Người dùng.mã người dùng"
+PERSON = "users.id"
 
 
 class Email(Base):
-    __tablename__ = "Email"
+    __tablename__ = "emails"
 
-    id: Mapped[int] = mapped_column("mã email", primary_key=True)
-    subject: Mapped[str] = mapped_column("tiêu đề", String(255))
-    body: Mapped[str] = mapped_column("nội dung")
-    sent_at: Mapped[datetime] = mapped_column("thời điểm gửi")
-    status: Mapped[str] = mapped_column("trạng thái gửi", String(20))
-    recipient_id: Mapped[int] = mapped_column("mã người nhận", ForeignKey(PERSON))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subject: Mapped[str] = mapped_column(String(255))
+    body: Mapped[str]
+    sent_at: Mapped[datetime]
+    status: Mapped[str] = mapped_column(String(20))
+    recipient_id: Mapped[int] = mapped_column(ForeignKey(PERSON))
     recipient: Mapped[User] = relationship("User")
 
     @staticmethod
@@ -48,13 +48,13 @@ class Email(Base):
 
 
 class ActivityLog(Base):
-    __tablename__ = "Nhật ký hoạt động"
+    __tablename__ = "activity_logs"
 
-    id: Mapped[int] = mapped_column("mã nhật ký", primary_key=True)
-    at: Mapped[datetime] = mapped_column("thời điểm")
-    action: Mapped[str] = mapped_column("loại thao tác", String(50))
-    content: Mapped[str] = mapped_column("nội dung")
-    user_id: Mapped[int] = mapped_column("mã người thực hiện", ForeignKey(PERSON))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime]
+    action: Mapped[str] = mapped_column(String(50))
+    content: Mapped[str]
+    user_id: Mapped[int] = mapped_column(ForeignKey(PERSON))
     user: Mapped[User] = relationship("User")
 
     @staticmethod

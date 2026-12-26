@@ -354,7 +354,7 @@ def test_minutes_of_an_ended_period_are_read_only(client_as, session, ink, at):
 def test_first_two_files_arriving_together(race, sample_file):
     student = race.sign_in("sv08")
     replies = race.collide(
-        'LOCK TABLE "Đề cương" IN SHARE MODE',
+        "LOCK TABLE outlines IN SHARE MODE",
         lambda: attach(student, sample_file("de_cuong.docx")),
         lambda: attach(student, sample_file("de_cuong.pdf")),
     )
@@ -368,7 +368,7 @@ def test_minutes_saved_twice_at_once_stay_single(race):
     with race.sessions() as session:
         path, outline_id = minutes_path(session), outline_of(session, "sv10").id
     secretary = race.sign_in("gv03")
-    lock = f'SELECT 1 FROM "Mẫu" WHERE "mã mẫu" = {outline_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM forms WHERE id = {outline_id} FOR UPDATE"
     save = lambda: secretary.put(path, json=RECORD)  # noqa: E731
     assert [reply.status_code for reply in race.collide(lock, save, save)] == [200, 200]
     with race.sessions() as session:

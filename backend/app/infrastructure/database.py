@@ -3,7 +3,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import ROOT, settings
 
-SCRIPTS = ("schema.sql", "constraints.sql")
+SCRIPTS = ("schema.sql", "constraints.sql", "comments.sql")
 
 engine = create_engine(settings.database_url, pool_pre_ping=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)

@@ -465,7 +465,7 @@ def test_two_councils_never_share_an_outline(race):
         outline_id = outline_of(session, "sv23").id
     admin = race.sign_in("quantri")
     paths = [path_of(admin, number, "outlines") for number in (3, 4)]
-    lock = f'SELECT 1 FROM "Mẫu" WHERE "mã mẫu" = {outline_id} FOR UPDATE'
+    lock = f"SELECT 1 FROM forms WHERE id = {outline_id} FOR UPDATE"
     replies = race.collide(
         lock,
         lambda: admin.post(paths[0], json={"outline_ids": [outline_id]}),
@@ -480,7 +480,7 @@ def test_two_changes_never_leave_two_chairs(race):
     path = f"{COUNCILS}/{council['id']}/members"
     with race.sessions() as session:
         bodies = [{"members": seats(session, chair, "gv05", "bm04")} for chair in ("gv01", "gv02")]
-    lock = f'SELECT 1 FROM "Hội đồng" WHERE "mã hội đồng" = {council["id"]} FOR UPDATE'
+    lock = f"SELECT 1 FROM councils WHERE id = {council['id']} FOR UPDATE"
     replies = race.collide(lock, *[lambda body=body: admin.put(path, json=body) for body in bodies])
     assert [reply.status_code for reply in replies] == [200, 200]
     duties = [item["duty"] for item in council_of(admin, 4)["members"]]

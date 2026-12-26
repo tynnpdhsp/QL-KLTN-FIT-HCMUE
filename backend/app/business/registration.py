@@ -33,7 +33,7 @@ GUIDING_LEVELS = (Level.MAIN_SUPERVISOR, Level.SECOND_SUPERVISOR)
 
 
 class Registration(ApprovalForm):
-    __tablename__ = "Phiếu đăng ký đề tài"
+    __tablename__ = "registrations"
 
     CODE = "Mẫu 1"
     NAME = "Phiếu đăng ký đề tài"
@@ -42,14 +42,12 @@ class Registration(ApprovalForm):
     DEADLINE = DeadlineName.REGISTRATION
     LATE = "Đã qua hạn đăng ký đề tài"
 
-    id: Mapped[int] = mapped_column("mã mẫu", ForeignKey(ApprovalForm.id), primary_key=True)
-    transcript: Mapped[str | None] = mapped_column("tệp bảng điểm", String(500))
-    capable: Mapped[bool | None] = mapped_column("xác nhận SV đủ năng lực")
-    enrollment_id: Mapped[int] = mapped_column("mã SV của đợt", ForeignKey(Enrollment.id))
-    topic_id: Mapped[int] = mapped_column("mã đề tài", ForeignKey(Topic.id))
-    invited_lecturer_id: Mapped[int | None] = mapped_column(
-        "mã GV được mời", ForeignKey(Lecturer.id)
-    )
+    id: Mapped[int] = mapped_column(ForeignKey(ApprovalForm.id), primary_key=True)
+    transcript: Mapped[str | None] = mapped_column(String(500))
+    capable: Mapped[bool | None]
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey(Enrollment.id))
+    topic_id: Mapped[int] = mapped_column(ForeignKey(Topic.id))
+    invited_lecturer_id: Mapped[int | None] = mapped_column(ForeignKey(Lecturer.id))
     enrollment: Mapped[Enrollment] = relationship()
     topic: Mapped[Topic] = relationship()
     invited_lecturer: Mapped[Lecturer | None] = relationship(foreign_keys=[invited_lecturer_id])
