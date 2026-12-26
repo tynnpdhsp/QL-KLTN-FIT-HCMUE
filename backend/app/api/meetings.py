@@ -39,7 +39,7 @@ def show_case(case: Enrollment, viewer_id: int) -> CaseOut:
         id=case.id,
         student=case.student.name,
         topic=case.registration.topic.title,
-        guided=viewer_id in [item.lecturer_id for item in case.supervisors],
+        guided=viewer_id in case.supervisor_ids(),
     )
 
 

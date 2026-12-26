@@ -71,7 +71,7 @@ def attach_transcript(
 ) -> FormOut:
     forms = FormDB(session)
     form.check_editable()
-    form.attach(storage.save(file, ["pdf", "jpg", "png"], form.enrollment.period.max_file_mb or 20))
+    form.attach(storage.save(file, ["pdf", "jpg", "png"], form.enrollment.period.file_limit))
     forms.update(form)
     return show_form(form, user, forms)
 

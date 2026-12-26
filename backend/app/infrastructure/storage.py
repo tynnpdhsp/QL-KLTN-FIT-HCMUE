@@ -1,6 +1,7 @@
 import json
 from base64 import b64decode
 from collections.abc import Iterable, Mapping
+from os import SEEK_END
 from pathlib import Path
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
@@ -22,8 +23,14 @@ MAGIC = {
     "jpg": b"\xff\xd8\xff",
     "docx": b"PK\x03\x04",
     "xlsx": b"PK\x03\x04",
+    "pptx": b"PK\x03\x04",
+    "zip": b"PK\x03\x04",
 }
-PARTS = {"docx": "word/document.xml", "xlsx": "xl/workbook.xml"}
+PARTS = {
+    "docx": "word/document.xml",
+    "xlsx": "xl/workbook.xml",
+    "pptx": "ppt/presentation.xml",
+}
 
 
 def extension_of(name: str | None) -> str:
@@ -59,16 +66,26 @@ def is_signature(image: str) -> bool:
     return size is not None and size.px_width > 0 and size.px_height > 0
 
 
-def read(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> tuple[bytes, str]:
+def size_of(upload: UploadFile) -> int:
+    size = upload.file.seek(0, SEEK_END)
+    upload.file.seek(0)
+    return size
+
+
+def check(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:
     kinds = list(kinds)
     kind = extension_of(upload.filename)
     if kind not in kinds or not is_genuine(upload, kind):
         names = ", ".join(f".{name}" for name in kinds)
         raise Invalid(f"Tệp không đúng định dạng {names}.")
-    data = upload.file.read(max_mb * MB + 1)
-    if len(data) > max_mb * MB:
+    if size_of(upload) > max_mb * MB:
         raise Invalid(f"Tệp lớn hơn giới hạn {max_mb} MB của đợt.")
-    return data, kind
+    return kind
+
+
+def read(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> tuple[bytes, str]:
+    kind = check(upload, kinds, max_mb)
+    return upload.file.read(), kind
 
 
 def save(upload: UploadFile, kinds: Iterable[str], max_mb: int) -> str:

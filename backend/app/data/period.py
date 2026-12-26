@@ -169,6 +169,11 @@ class EnrollmentDB:
         )
         return self.session.scalars(query).all()
 
+    def lock(self, enrollment: Enrollment) -> None:
+        query = select(Enrollment.id).where(Enrollment.id == enrollment.id).with_for_update()
+        self.session.execute(query)
+        self.session.refresh(enrollment)
+
     def add(self, enrollment: Enrollment) -> bool:
         try:
             with self.session.begin_nested():

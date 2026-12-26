@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import AdminDep, SessionDep
 from app.api.schemas import CategoryOut, Out, ReportOut
 from app.business import roster
+from app.business.period import DEFAULT_FILE_MB
 from app.business.roster import Report, RosterKind
 from app.business.status import RoleName
 from app.business.user import Account, Lecturer, Student, Study, User, Work
@@ -109,7 +110,7 @@ def read_account(body: UserIn, session: Session) -> Account:
 
 def read_limit(session: Session) -> int:
     period = PeriodDB(session).find_current()
-    return (period.max_file_mb if period else None) or 20
+    return period.file_limit if period else DEFAULT_FILE_MB
 
 
 @router.get("")

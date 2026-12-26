@@ -12,7 +12,7 @@ from app.business.base import Base
 from app.business.clock import now, today
 from app.business.errors import Invalid, Refused
 from app.business.log import ActivityLog, Email
-from app.business.status import DeadlineName
+from app.business.status import DeadlineName, FormStatus
 from app.business.user import Student, User
 from app.config import settings
 
@@ -35,6 +35,7 @@ SCHEDULE = (
     (DeadlineName.THESIS, 2, True),
     (DeadlineName.FINAL, 2, True),
 )
+DEFAULT_FILE_MB = 20
 ENDED = "Đợt khóa luận đã kết thúc nên không sửa được."
 REGISTERED = "SV đã gửi phiếu đăng ký nên không gỡ được."
 
@@ -70,13 +71,17 @@ class Period(Base):
         return Period(
             year=f"{start_year} – {start_year + 1}",
             remind_days=3,
-            max_file_mb=20,
+            max_file_mb=DEFAULT_FILE_MB,
             rounds=list(rounds.values()),
             deadlines=[
                 Deadline(name=name, round=rounds.get(number), required=required)
                 for name, number, required in SCHEDULE
             ],
         )
+
+    @property
+    def file_limit(self) -> int:
+        return self.max_file_mb or DEFAULT_FILE_MB
 
     @staticmethod
     def search(periods: PeriodDB, ended: bool | None = None) -> Sequence[Period]:
@@ -259,6 +264,15 @@ class Enrollment(Base):
 
     def has_registered(self) -> bool:
         return self.registration is not None and self.registration.submitted_at is not None
+
+    def has_topic(self) -> bool:
+        return self.registration is not None and self.registration.status == FormStatus.DONE
+
+    def supervisor_ids(self) -> list[int]:
+        return [item.lecturer_id for item in self.supervisors]
+
+    def move_to_second_round(self) -> None:
+        self.round = self.period.rounds[1]
 
     def paid_supervisor(self) -> Supervisor:
         return next((item for item in self.supervisors if item.paid), self.supervisors[0])

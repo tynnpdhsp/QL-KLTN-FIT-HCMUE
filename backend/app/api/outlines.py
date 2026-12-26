@@ -89,7 +89,7 @@ def read_all(user: AdminDep, session: SessionDep) -> list[OutlineRow]:
 
 @router.get("/mine")
 def read_mine(enrollment: EnrollmentDep, user: StudentDep, session: SessionDep) -> FormOut | None:
-    if not Outline.is_allowed(enrollment):
+    if not enrollment.has_topic():
         return None
     forms = FormDB(session)
     return show_form(forms.find_outline(enrollment) or Outline.blank(enrollment), user, forms)
@@ -118,7 +118,7 @@ def attach_files(
     forms = FormDB(session)
     form = Outline.open(forms, enrollment)
     form.check_editable()
-    limit = enrollment.period.max_file_mb or 20
+    limit = enrollment.period.file_limit
     form.attach(
         storage.save(docx, ["docx"], limit) if docx else None,
         storage.save(pdf, ["pdf"], limit) if pdf else None,
@@ -150,7 +150,7 @@ def submit_revision(
     form.check_revisable(forms)
     if docx is None or pdf is None:
         raise Invalid(BOTH_FILES)
-    limit = enrollment.period.max_file_mb or 20
+    limit = enrollment.period.file_limit
     form.revise(forms, storage.save(docx, ["docx"], limit), storage.save(pdf, ["pdf"], limit))
     return show_form(form, user, forms)
 

@@ -9,15 +9,23 @@ class Base(DeclarativeBase):
     pass
 
 
-class TextList(TypeDecorator[list[str]]):
+class JsonText[T](TypeDecorator[T]):
     impl = Text
     cache_ok = True
 
-    def process_bind_param(self, value: list[str] | None, dialect: Dialect) -> str | None:
+    def process_bind_param(self, value: T | None, dialect: Dialect) -> str | None:
         return None if value is None else json.dumps(value, ensure_ascii=False)
 
-    def process_result_value(self, value: str | None, dialect: Dialect) -> list[str] | None:
+    def process_result_value(self, value: str | None, dialect: Dialect) -> T | None:
         return None if value is None else json.loads(value)
+
+
+class TextList(JsonText[list[str]]):
+    cache_ok = True
+
+
+class TextMap(JsonText[dict[str, str]]):
+    cache_ok = True
 
 
 def kind_of(own: MappedColumn[int], children: Mapping[str, str], default: str) -> Case[str]:

@@ -11,7 +11,7 @@ from app.business.base import Base
 from app.business.clock import today
 from app.business.council import OutlineCouncil
 from app.business.errors import Forbidden, Invalid, Refused
-from app.business.form import ApprovalForm, Minutes, Opinion
+from app.business.form import ApprovalForm, Guided, Minutes, Opinion
 from app.business.hearing import Hearing
 from app.business.period import Enrollment, Period, is_within, show
 from app.business.printing import print_guides, print_meeting, print_student, spell
@@ -22,7 +22,6 @@ from app.business.status import (
     FormStatus,
     Level,
     RoleName,
-    SupervisorRole,
 )
 from app.business.user import User
 
@@ -35,7 +34,7 @@ MAX_WEEKS = 52
 BOTH_FILES = "Hãy tải lên đủ tệp .docx và tệp .pdf."
 
 
-class Outline(ApprovalForm):
+class Outline(Guided, ApprovalForm):
     __tablename__ = "outlines"
 
     CODE = "Mẫu 2.1"
@@ -80,11 +79,6 @@ class Outline(ApprovalForm):
         return forms.read_assigned(period, viewer, Duty.SECRETARY)
 
     @staticmethod
-    def is_allowed(enrollment: Enrollment) -> bool:
-        registration = enrollment.registration
-        return registration is not None and registration.status == FormStatus.DONE
-
-    @staticmethod
     def blank(enrollment: Enrollment) -> Outline:
         return Outline(
             created_on=today(),
@@ -95,7 +89,7 @@ class Outline(ApprovalForm):
 
     @staticmethod
     def open(forms: FormDB, enrollment: Enrollment) -> Outline:
-        if not Outline.is_allowed(enrollment):
+        if not enrollment.has_topic():
             raise Refused("Bạn nộp đề cương sau khi phiếu đăng ký được BCN Khoa đồng ý.")
         form = forms.find_outline(enrollment)
         if form is None:
@@ -207,20 +201,6 @@ class Outline(ApprovalForm):
 
     def printed(self) -> dict[str, object]:
         return {**super().printed(), "weeks": self.weeks, "tasks": self.tasks}
-
-    def levels(self) -> list[Level]:
-        second = [Level.SECOND_SUPERVISOR] if self.supervisors(SupervisorRole.SECOND) else []
-        return [Level.MAIN_SUPERVISOR, *second, Level.DEPARTMENT, Level.DEAN]
-
-    def approvers(self, level: Level, users: UserDB) -> Sequence[User]:
-        if level == Level.MAIN_SUPERVISOR:
-            return self.supervisors(SupervisorRole.MAIN)
-        if level == Level.SECOND_SUPERVISOR:
-            return self.supervisors(SupervisorRole.SECOND)
-        return super().approvers(level, users)
-
-    def supervisors(self, role: SupervisorRole) -> list[User]:
-        return [item.lecturer for item in self.enrollment.supervisors if item.role == role]
 
     def concerns(self, user: User) -> bool:
         return super().concerns(user) or user in self.holders()

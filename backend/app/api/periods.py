@@ -201,7 +201,7 @@ def import_students(
     period_id: int, file: UploadFile, user: AdminDep, session: SessionDep
 ) -> Report:
     period = PeriodDB(session).read(period_id)
-    data, _ = storage.read(file, ["xlsx"], period.max_file_mb or 20)
+    data, _ = storage.read(file, ["xlsx"], period.file_limit)
     return roster.enroll(period, EnrollmentDB(session), UserDB(session), data)
 
 

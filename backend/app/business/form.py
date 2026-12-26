@@ -42,6 +42,8 @@ if TYPE_CHECKING:
 
 KINDS = {
     "registrations": "registration",
+    "topic_changes": "topic_change",
+    "extension_requests": "extension_request",
     "outlines": "outline",
     "outline_minutes": "outline_minutes",
     "ballot_minutes": "ballot_minutes",
@@ -381,7 +383,7 @@ class ApprovalForm(Form):
             subject = f"Biểu mẫu chờ xác nhận: {self.label}"
             self.mail(forms, person, subject, text, f"/approvals/{self.id}")
 
-    def next_step(self, approval: Approval) -> str:
+    def next_step(self, forms: FormDB, approval: Approval) -> str:
         if self.status == FormStatus.DONE:
             return "Biểu mẫu đã hoàn thành."
         if self.status == FormStatus.REJECTED:
@@ -391,13 +393,26 @@ class ApprovalForm(Form):
         return f"Cấp tiếp theo là {self.waiting_level}."
 
     def tell_author(self, forms: FormDB, level: Level, approval: Approval) -> None:
-        result, step = approval.result.lower(), self.next_step(approval)
+        result, step = approval.result.lower(), self.next_step(forms, approval)
         text = f"{level} {result} với {self.NAME.lower()} của bạn. {step}\n{approval.opinion}"
         self.mail(forms, self.author, f"{self.NAME}: {level} {result}", text.strip(), self.page)
 
     @staticmethod
     def mail(forms: FormDB, person: User, subject: str, text: str, page: str) -> None:
         Email.tell(forms.emails, person, subject, text, page)
+
+
+class Guided:
+    """Biểu mẫu SV lập khi đã có GVHD: các GVHD cho ý kiến trước, rồi tới các cấp ở AFTER."""
+
+    AFTER: ClassVar[tuple[Level, ...]] = (Level.DEPARTMENT, Level.DEAN)
+
+    def levels(self) -> list[Level]:
+        return [*(Level(role) for role in self.guides()), *self.AFTER]
+
+    def approvers(self, level: Level, users: UserDB) -> Sequence[User]:
+        guides = [guide for role, guide in self.guides().items() if role == level]
+        return guides or super().approvers(level, users)
 
 
 class Minutes:
