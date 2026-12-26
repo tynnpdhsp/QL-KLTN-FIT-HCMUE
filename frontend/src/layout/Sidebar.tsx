@@ -19,7 +19,7 @@ export function Sidebar({ pages, waiting, active, fit, open, onClose }: Props) {
   const groups = [...new Set(pages.map((page) => page.group))];
   return (
     <div className={NARROW_ONLY[fit]}>
-      {open && <div className="fixed inset-0 z-20 bg-ink/45" onClick={onClose} aria-hidden="true" />}
+      {open && <div className="fixed inset-0 z-20 touch-none bg-ink/45" onClick={onClose} aria-hidden="true" />}
       <aside
         className={`fixed inset-y-0 left-0 z-30 flex w-72 max-w-[85vw] flex-col bg-white shadow-float transition-transform ${
           open ? "" : "invisible -translate-x-full"
@@ -29,7 +29,7 @@ export function Sidebar({ pages, waiting, active, fit, open, onClose }: Props) {
           <Brand short="always" />
           <Button kind="text" icon={<X />} aria-label="Đóng menu" onClick={onClose} />
         </div>
-        <nav className="flex-1 overflow-y-auto pb-6">
+        <nav className="flex-1 overflow-y-auto overscroll-contain pb-6">
           {groups.map((group) => (
             <div key={group}>
               <p className="px-5 pt-4 pb-1 text-sm text-soft">{group}</p>

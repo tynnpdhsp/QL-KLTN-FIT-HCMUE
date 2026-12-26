@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
+import { useScrollLock } from "../hooks/useScrollLock";
 import { Button } from "./Button";
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 
 export function Modal({ title, onClose, footer, wide, open = true, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useScrollLock(open);
   useEffect(() => {
     const element = dialog.current;
     if (open) {
@@ -37,7 +39,7 @@ export function Modal({ title, onClose, footer, wide, open = true, children }: P
         <h2 className="flex-1 pt-1 text-lg leading-snug font-semibold text-balance">{title}</h2>
         <Button kind="text" icon={<X />} aria-label="Đóng" onClick={onClose} />
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 sm:px-6">{children}</div>
       {footer && (
         <footer className="flex flex-wrap justify-end gap-3 border-t border-line-soft px-5 py-3.5 sm:px-6">{footer}</footer>
       )}
